@@ -412,7 +412,7 @@ SELECT * FROM departments WHERE dept_name = "dept_name";
 （5 列）
 <!-- /output -->
 
-想找名字叫 `dept_name` 的部門，結果 5 列全部回傳：`"dept_name"` 被當成**欄位**，變成「欄位等於自己」，每一列都成立。SQLite 只有在找不到同名欄位時才會把雙引號當字串，其他資料庫則直接報錯。
+想找名字叫 `dept_name` 的部門，結果 5 列全部回傳：`"dept_name"` 被當成**欄位**，變成「欄位等於自己」，每一列都成立（PostgreSQL、SQL Server 也是這樣解讀）。如果雙引號裡的名字不是欄位，例如 `"Sales"`，SQLite 會退一步把它當字串，PostgreSQL 則報「欄位不存在」；MySQL 預設反而把雙引號當字串。行為各家不同，所以一律用單引號。
 
 ✅ 字串一律用單引號：
 
