@@ -1,0 +1,7 @@
+.DS_Store
+__pycache__/
+*.pyc
+.venv/
+
+# Practice database built from data/seed.sql
+data/*.db
