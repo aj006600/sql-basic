@@ -548,7 +548,7 @@ ORDER BY name;
 
 ## 口說版答案
 
-CASE WHEN 是 SQL 的 if else，由上往下檢查，回傳第一個成立的結果，都不成立就回傳 ELSE，沒寫 ELSE 就是 NULL。所以分級時最嚴格的條件放最前面，NULL 也要單獨處理。例如薪水十二萬以上是 A，九萬以上是 B，NULL 標成未知。
+CASE WHEN 是 SQL 的 if else，由上往下檢查，回傳第一個成立的結果，都不成立就回傳 ELSE，沒寫 ELSE 就是 NULL。所以分級時最嚴格的條件放最前面，NULL 也要單獨處理。例如十二萬以上是 A，九萬以上是 B。
 
 CASE 搭配聚合函式就是條件計數，一次 GROUP BY 就能算出好幾種條件的數量。常見寫法是 SUM 裡放 CASE，成立給一、不成立給零；或 COUNT 裡放 CASE 但不寫 ELSE。例如每個部門一列，同時算出總人數和薪水十萬以上的人數。
 
