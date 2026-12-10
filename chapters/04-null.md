@@ -561,17 +561,31 @@ WHERE e.emp_id IN (11, 12);
 
 ---
 
-## 口說版答案
+## 20 秒口答
+
+先看面試官的問題，自己講一次、控制在 20 秒內，再對照下面的回答。
+
+面試官：怎麼判斷一個值是不是 NULL？
 
 IS NULL 和 IS NOT NULL 是判斷一個值是不是 NULL 的唯一正確寫法。因為 NULL 代表不知道，用等號比較不會得到 TRUE。例如要找還沒設定薪水的員工，要寫 WHERE 薪水 IS NULL。
 
+面試官：為什麼 WHERE 欄位等於 NULL 查不到資料？
+
 用等於 NULL 篩不出東西，是因為 SQL 是三值邏輯，除了 TRUE 和 FALSE 還有 UNKNOWN。任何值和 NULL 比較都是 UNKNOWN，連 NULL 等於 NULL 也是，而 WHERE 只留下 TRUE 的列。所以 WHERE 薪水等於 NULL 不會報錯，但永遠回傳零列。
+
+面試官：COUNT 星號和 COUNT 欄位差在哪？
 
 COUNT 星號是算所有的列，COUNT 某個欄位只算那個欄位不是 NULL 的列。差別在有沒有 NULL，所以兩個數字不一樣時通常代表有缺值。例如十三個員工裡有一個人薪水是 NULL，COUNT 星號是十三，COUNT 薪水是十二。
 
+面試官：聚合函式怎麼處理 NULL？
+
 除了 COUNT 星號以外，聚合函式都會直接跳過 NULL。所以 AVG 的分母只算有值的列，如果一個值都沒有，SUM 和 AVG 會回傳 NULL，不是零。例如沒有員工的部門，薪水加總是 NULL，報表上要用 COALESCE 包起來顯示零。
 
+面試官：COALESCE 是做什麼的？
+
 COALESCE 會回傳參數裡第一個不是 NULL 的值，最常用來給 NULL 一個預設值。它是標準 SQL，每個資料庫都能用，比各家的 IFNULL 或 ISNULL 通用。例如 LEFT JOIN 之後沒有部門的員工，可以用 COALESCE 把部門名稱顯示成無。
+
+面試官：NOT IN 遇到 NULL 會怎樣？
 
 NOT IN 的子查詢只要出現一個 NULL，整個查詢就會回傳零列。因為 NOT IN 是一串不等於用 AND 接起來，和 NULL 比的那一項是 UNKNOWN，整串就不可能成立。所以找沒有員工的部門，我會用 NOT EXISTS，或先在子查詢排除 NULL。
 

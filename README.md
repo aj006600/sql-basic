@@ -1,6 +1,6 @@
 # SQL 快速上手
 
-> **看到題目 → 先問同分、NULL、空結果 → 選對工具 → 寫出 SQL → 用口說版講清楚**
+> **看到題目 → 先問同分、NULL、空結果 → 選對工具 → 寫出 SQL → 用 20 秒口答講清楚**
 
 這份教材是為了 AI 應用工程師的技術一面準備的，SQL 難度是基礎到中等，不是 DBA 等級。全部章節共用同一份小小的練習資料庫（13 位員工），每段 SQL 都實際跑過，文件中的結果表格是真實輸出（由 [`scripts/verify.py`](scripts/verify.py) 產生和檢查）。
 
@@ -10,7 +10,7 @@
 |---|---|
 | **準備** | 照下面的[快速開始](#快速開始)建好資料庫，開一個 SQLite 視窗邊讀邊跑 |
 | **學習** | 依 [學習順序](#學習順序) 讀章節；每章最後的練習題先自己寫，再展開答案 |
-| **練口說** | 每章的「口說版答案」唸出來，每段控制在 20 秒內 |
+| **練口說** | 每章的「20 秒口答」：先看面試官的問題自己講一次，再對照回答，每段控制在 20 秒內 |
 | **模擬面試** | [mock-interview.md](mock-interview.md) 30 題：先看題目自己講，再展開對照評分重點 |
 | **面試前 10 分鐘** | 看 [cheatsheet.md](cheatsheet.md) |
 | **不知道對方用哪個資料庫** | 看 [dialects.md](dialects.md) 的總表 |
@@ -153,7 +153,7 @@ SELECT * FROM projects;
 | 其他檔案 | 內容 |
 |---|---|
 | [cheatsheet.md](cheatsheet.md) | 一頁小抄：子句順序、五個聚合函式、四種 JOIN、`NULL` 規則、`WHERE` vs `HAVING`、五個最常犯的錯誤 |
-| [mock-interview.md](mock-interview.md) | 模擬題庫 30 題，依章節分組，每題有參考解答、評分重點、追問、口說版 |
+| [mock-interview.md](mock-interview.md) | 模擬題庫 30 題，依章節分組，每題有參考解答、評分重點、追問、20 秒口答 |
 | [dialects.md](dialects.md) | SQLite / MySQL / PostgreSQL / SQL Server 的寫法差異（取前 N 筆、字串串接、日期函式等） |
 
 ## 學習順序
@@ -166,7 +166,7 @@ SELECT * FROM projects;
 |---|---|
 | 20 分 | [cheatsheet.md](cheatsheet.md) 整頁，順便建好資料庫 |
 | 60 分 | [第 8 章 經典題型](chapters/08-classic-problems.md)：7 題每題都自己跑一次 |
-| 50 分 | 第 2、3、4 章：只看「常見陷阱」和「口說版答案」 |
+| 50 分 | 第 2、3、4 章：只看「常見陷阱」和「20 秒口答」 |
 | 30 分 | [mock-interview.md](mock-interview.md) 的 Q3–Q12、Q21–Q24：只看題目，自己講出答案再對照 |
 | 20 分 | 再看一次 cheatsheet 的「五個最常犯的錯誤」 |
 
@@ -176,7 +176,7 @@ SELECT * FROM projects;
 |---|---|
 | 第 1 天 | 第 1–4 章（全部【必考】）：每章讀完做練習題 |
 | 第 2 天 | 第 5–8 章：第 8 章的 7 題要能不看答案寫出來 |
-| 第 3 天 | 第 9–10 章的口說版、[dialects.md](dialects.md) 總表、[mock-interview.md](mock-interview.md) 30 題全部講一輪，最後看 cheatsheet |
+| 第 3 天 | 第 9–10 章的 20 秒口答、[dialects.md](dialects.md) 總表、[mock-interview.md](mock-interview.md) 30 題全部講一輪，最後看 cheatsheet |
 
 ### 一週
 
@@ -187,7 +187,7 @@ SELECT * FROM projects;
 | 第 3 天 | 第 5、6 章 + 練習題 |
 | 第 4 天 | 第 7、8 章 + 練習題，第 8 章每題用兩種寫法 |
 | 第 5 天 | 第 9、10 章 + [dialects.md](dialects.md) |
-| 第 6 天 | [mock-interview.md](mock-interview.md) 30 題：計時、出聲講，每題口說版控制在 20 秒 |
+| 第 6 天 | [mock-interview.md](mock-interview.md) 30 題：計時、出聲講，再對照每題的 20 秒口答 |
 | 第 7 天 | 重做狀態是 🟨 的章節練習題和模擬題，最後看 cheatsheet |
 
 ## 每章的結構
@@ -199,7 +199,7 @@ SELECT * FROM projects;
 | **實際執行的例子** | 用練習資料庫跑的較完整例子，附真實結果 |
 | **常見陷阱** | 先給錯誤寫法和它的結果或錯誤訊息，再給正確寫法 |
 | **面試追問鏈** | 每個主問題後面接 2–3 個可能的追問，都有答案 |
-| **口說版答案** | 每個考點一段、約 20 秒，照「定義 → 為什麼 / 差在哪 → 例子」唸出口 |
+| **20 秒口答** | 每個考點一個面試官的問題，下面接一段約 20 秒的回答，照「定義 → 為什麼 / 差在哪 → 例子」；先看問題自己講，再對照 |
 | **練習題** | 5 題由易到難，答案摺在 `<details>` 裡 |
 
 ## 驗證：verify.py

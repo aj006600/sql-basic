@@ -493,19 +493,35 @@ GROUP BY dept_id;
 
 ---
 
-## 口說版答案
+## 20 秒口答
+
+先看面試官的問題，自己講一次、控制在 20 秒內，再對照下面的回答。
+
+面試官：常用的聚合函式有哪些？遇到 NULL 怎麼處理？
 
 聚合函式是把很多列壓成一個值，最常用的是 COUNT、SUM、AVG、MAX、MIN。除了 COUNT 星號以外，它們都會跳過 NULL。例如有一個人薪水是 NULL，AVG 的分母就不會算他，COUNT 薪水欄位也會少一。
 
+面試官：GROUP BY 是做什麼的？
+
 GROUP BY 是把分組欄位相同的列放在同一組，再對每一組各算一次聚合函式。所以結果是一組一列，不是一人一列。例如依部門分組算人數和平均薪水，五個部門就得到五列，部門是 NULL 的人也會自成一組。
+
+面試官：HAVING 是什麼？
 
 HAVING 是分組之後的篩選，可以用聚合函式當條件。它和 WHERE 的差別在於篩的是組而不是原始的列。例如要找人數三人以上的部門，就要在 GROUP BY 之後用 HAVING COUNT 星號大於等於三。
 
+面試官：WHERE 和 HAVING 差在哪？
+
 WHERE 在分組前篩列，決定哪些資料參加計算；HAVING 在分組後篩組，決定哪些組留下。所以聚合條件只能放 HAVING，其他條件放 WHERE，越早減少資料越好。例如先用 WHERE 留下 2021 年前到職的人，再用 HAVING 留下平均超過十萬的部門。
+
+面試官：SQL 的執行順序是什麼？
 
 SQL 是用 SELECT 開頭寫，但邏輯執行順序是 FROM、WHERE、GROUP BY、HAVING、SELECT、ORDER BY、LIMIT。後面的步驟才看得到前面步驟的結果，所以很多錯誤都能用它解釋。例如 ORDER BY 在 SELECT 之後，所以能用 SELECT 的別名排序。
 
+面試官：為什麼 WHERE 不能用聚合函式和 SELECT 的別名？
+
 WHERE 不能用聚合函式，因為 WHERE 執行時還沒分組；標準 SQL 的 WHERE 也不能用 SELECT 的別名，因為 SELECT 還沒執行。所以聚合條件改用 HAVING，別名就重寫運算式或包子查詢。例如在 WHERE 寫 COUNT 大於三，SQLite 會直接報錯。
+
+面試官：SELECT 可以放不在 GROUP BY 裡的欄位嗎？
 
 SELECT 裡放了不在 GROUP BY、也不在聚合函式裡的欄位，標準 SQL 不允許，因為一組有很多列，不知道該顯示哪個值。PostgreSQL 和 SQL Server 會報錯，SQLite 不報錯但會隨便挑一列。例如依部門分組卻選了姓名，名字和平均薪水毫無關係。
 

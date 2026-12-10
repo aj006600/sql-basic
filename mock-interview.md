@@ -1,6 +1,6 @@
 # 模擬面試題庫（30 題）
 
-> 用法：先看題目、自己寫出答案（或對著空氣講出口說版），再展開「參考解答」對照。每題都包含**參考解答**（SQL 都對練習資料庫實際跑過）、**評分重點**（面試官在看什麼）、**追問**、**口說版**。
+> 用法：先看題目、自己寫出答案（或對著空氣講出來），再展開「參考解答」對照。每題都包含**參考解答**（SQL 都對練習資料庫實際跑過）、**評分重點**（面試官在看什麼）、**追問**、**20 秒口答**。
 
 | 章節 | 題號 |
 |---|---|
@@ -55,7 +55,7 @@ ORDER BY salary DESC, name;
 - 如果 `hire_date` 是「日期 + 時間」，要找 2020 年內到職的人怎麼寫？→ 半開區間：`hire_date >= '2020-01-01' AND hire_date < '2021-01-01'`。
 - `salary BETWEEN 120000 AND 90000` 會怎樣？→ 不報錯但 0 列，小的要寫前面。
 
-**口說版**
+**20 秒口答**
 
 我會在 WHERE 放兩個條件，到職日大於等於 2020 年一月一日，薪水用 BETWEEN 九萬到十二萬，因為 BETWEEN 兩端都包含。排序先依薪水由高到低，同薪水再依姓名。如果到職日有時間部分，我會改用小於隔年一月一日的半開區間。
 
@@ -108,7 +108,7 @@ WHERE LOWER(name) LIKE '%a%';
 - `LIKE '%a%'` 有什麼效能問題？→ 開頭是 `%` 用不到一般索引，只能全表掃描；`LOWER(name)` 也一樣讓索引失效。
 - 要找名字裡真的有底線 `_` 的資料怎麼辦？→ `_` 是萬用字元，要用 `ESCAPE`，例如 `LIKE '%\_%' ESCAPE '\'`。
 
-**口說版**
+**20 秒口答**
 
 我會用 LIKE 搭配前後各一個百分比，找名字裡有 a 的人再計數。要注意 LIKE 分不分大小寫各家不同，SQLite 不分，PostgreSQL 會分。所以要跨資料庫，我會先把名字轉小寫再比對，或在 PostgreSQL 用 ILIKE。
 
@@ -157,7 +157,7 @@ ORDER BY dept_id;
 - `HAVING headcount >= 3` 可以嗎？→ SQLite、MySQL 可以；PostgreSQL、SQL Server 不行，寫完整的 `COUNT(*)` 最保險。
 - 要顯示部門名稱呢？→ JOIN `departments`，`GROUP BY` 加上 `dept_name`。
 
-**口說版**
+**20 秒口答**
 
 我會依部門 GROUP BY，用 COUNT 星號算人數，MAX 和 MIN 算最高和最低薪。人數至少三人是對分組結果的條件，所以放在 HAVING，不能放 WHERE。另外 MIN 和 MAX 會跳過 NULL，所以薪水還沒設定的人不影響結果。
 
@@ -200,7 +200,7 @@ ORDER BY dept_id;
 - 把到職日條件移到 `HAVING` 可以嗎？→ `HAVING` 裡不能直接用沒分組的 `hire_date`（標準 SQL 會報錯）；而且語意也不同：`WHERE` 決定誰參加計算。
 - `counted` 想要只算有薪水的人？→ 改成 `COUNT(salary)`。
 
-**口說版**
+**20 秒口答**
 
 WHERE 在分組前篩列，決定哪些人參加計算，所以 2020 年以後到職放在 WHERE。HAVING 在分組後篩組，平均薪水超過九萬是組的條件，所以放 HAVING。要注意 AVG 會跳過 NULL，人數用 COUNT 星號和用 COUNT 薪水，結果會不一樣。
 
@@ -268,7 +268,7 @@ ORDER BY e.dept_id, e.name;
 - 用視窗函式怎麼寫？→ CTE 裡算 `RANK() OVER (PARTITION BY dept_id ORDER BY salary DESC)`，外層取 `= 1`。
 - 為什麼 Mike 也出現了？→ 他的 `dept_id` 是 `NULL`，`GROUP BY` 讓所有 `NULL` 自成一組；JOIN 時 `NULL = NULL` 不成立，所以改寫後的版本裡他不會出現。
 
-**口說版**
+**20 秒口答**
 
 問題是姓名不在 GROUP BY 也不在聚合函式裡，一組有很多人，不知道該顯示誰，所以 PostgreSQL 會報錯。SQLite 能跑，但同分時只會給一個人。我會先用子查詢算出每個部門的最高薪，再 JOIN 回員工表比對，或用 RANK 取第一名。
 
@@ -320,7 +320,7 @@ ORDER BY p.project_id;
 - 第二段 `LEFT JOIN` 改成 `JOIN` 會怎樣？→ RAG Chatbot 的 `l.manager_id` 是 `NULL`，配對不到，整列被丟掉。
 - 怎麼確認結果列數是對的？→ 專案有 5 個、每個專案最多一個負責人和一個主管，所以應該剛好 5 列，多了就是 JOIN 條件有問題。
 
-**口說版**
+**20 秒口答**
 
 我從專案表出發，先 JOIN 部門表，再把員工表當成負責人 JOIN 一次、當成主管再 JOIN 一次。負責人和主管這兩段都用 LEFT JOIN，因為有專案還沒有負責人，用 INNER JOIN 它就會消失。最後檢查列數應該剛好等於專案數。
 
@@ -371,7 +371,7 @@ ORDER BY d.dept_id, e.name;
 - 如果要「只列 Taipei 的部門」呢？→ 那是左表的條件，放 `WHERE d.location = 'Taipei'`。
 - INNER JOIN 的條件放 `ON` 或 `WHERE` 有差嗎？→ 結果一樣。
 
-**口說版**
+**20 秒口答**
 
 條件寫在 WHERE 的話，因為 WHERE 在 JOIN 之後才執行，LEFT JOIN 補出來的 NULL 列會被篩掉，結果變成 INNER JOIN，沒有高薪員工的部門就消失了。所以右表的條件要放進 ON，只影響配對；左表的條件才放 WHERE。
 
@@ -436,7 +436,7 @@ Alice 沒有主管，`manager_id` 有一個 `NULL`，`NOT IN` 就不可能成立
 - 用 `LEFT JOIN` 怎麼寫？→ `FROM employees e LEFT JOIN employees r ON r.manager_id = e.emp_id WHERE r.emp_id IS NULL`。
 - 一定要用 `NOT IN` 的話？→ 子查詢加 `WHERE manager_id IS NOT NULL`。
 
-**口說版**
+**20 秒口答**
 
 這是反連接，我會用 NOT EXISTS，檢查沒有任何員工的主管編號等於這個人。不用 NOT IN，因為最上層主管的主管編號是 NULL，子查詢有一個 NULL，NOT IN 就回傳零列。另一種寫法是自己 LEFT JOIN 自己，再篩配對不到的列。
 
@@ -509,7 +509,7 @@ ORDER BY d.dept_id;
 - `COUNT(DISTINCT e.emp_id)` 和 `SUM(DISTINCT p.budget)` 能修嗎？→ 計數可以，加總不行：兩個專案預算剛好相同就會被當成一個。
 - 怎麼在寫的時候就發現？→ JOIN 前後各 `COUNT(*)` 比較，或想清楚每張表在 JOIN 欄位上是不是唯一。
 
-**口說版**
+**20 秒口答**
 
 數字被放大是因為部門對員工、部門對專案都是一對多，同時 JOIN 就變成員工乘以專案，每個專案的預算被重複加了好幾次。正確做法是先把員工和專案各自聚合成一個部門一列，再 JOIN。COUNT DISTINCT 救得了人數，救不了加總。
 
@@ -579,7 +579,7 @@ WHERE salary <> 90000 OR salary IS NULL;
 - `WHERE NOT (salary = 90000)` 呢？→ 一樣不含 Henry，`NOT UNKNOWN` 還是 UNKNOWN。
 - 標準 SQL 有沒有把 `NULL` 當一般值比較的運算子？→ `IS DISTINCT FROM`：`salary IS DISTINCT FROM 90000` 會包含 Henry。
 
-**口說版**
+**20 秒口答**
 
 差別在薪水是 NULL 的那個人。第一個查詢用不等於，和 NULL 比較的結果是 UNKNOWN，WHERE 只保留 TRUE，所以他不會被算到；第二個查詢是全部人數減掉九萬的人數，就把他算進去了。哪個正確要看需求，我會先確認 NULL 要不要算。
 
@@ -624,7 +624,7 @@ ORDER BY dept_id;
 - 改用 `SUM(CASE WHEN salary IS NULL THEN 1 ELSE 0 END)` 可以嗎？→ 可以，結果一樣，意圖更明確。
 - 要包含沒有員工的部門？→ 從 `departments` `LEFT JOIN`，分母改 `COUNT(e.emp_id)`，而且要處理分母是 0：`NULLIF(COUNT(e.emp_id), 0)`。
 
-**口說版**
+**20 秒口答**
 
 缺值人數就是 COUNT 星號減掉 COUNT 薪水，因為 COUNT 欄位會跳過 NULL。比例是缺值人數除以總人數再乘一百，分子要先乘一百點零，避免整數除法變成零。如果要包含沒有員工的部門，還要用 NULLIF 處理分母是零。
 
@@ -676,7 +676,7 @@ Mike 的 `dept_id` 是 `NULL`。`5 NOT IN (1, 2, 3, 4, NULL)` 展開成 `5 <> 1 
 
 - 子查詢的欄位如果有 `NOT NULL` 約束，`NOT IN` 就安全嗎？→ 是，但之後 schema 改了就會出錯，`NOT EXISTS` 比較穩。
 
-**口說版**
+**20 秒口答**
 
 子查詢結果裡有 NULL 時，兩者就不同。NOT IN 是一串不等於用 AND 接起來，和 NULL 比的那項是 UNKNOWN，整串不可能成立，所以回傳零列；NOT EXISTS 只看有沒有配對的列。這份資料有員工沒有部門，用 NOT IN 就什麼都查不到。
 
@@ -721,7 +721,7 @@ ORDER BY e.salary DESC, e.name;
 - 用視窗函式改寫？→ CTE 裡算 `AVG(salary) OVER ()` 和 `MAX(salary) OVER (PARTITION BY dept_id)`，外層比較。
 - 內層的 `e2.dept_id = e.dept_id` 少了別名會怎樣？→ 變成內層自己比自己，算出來的是全公司最高薪。
 
-**口說版**
+**20 秒口答**
 
 我會用兩個子查詢，一個算全公司平均，另一個是相關子查詢，用外層員工的部門算部門最高薪。條件是薪水大於公司平均、而且小於部門最高薪。內外層一定要取不同的別名，否則部門條件會變成自己比自己。
 
@@ -774,7 +774,7 @@ ORDER BY pct DESC;
 - 不用 CTE 怎麼寫？→ 視窗函式：`SUM(total) OVER ()` 直接拿到總額。
 - CTE 會比子查詢慢嗎？→ 看資料庫；PostgreSQL 會把只被引用一次、沒有副作用的 CTE 併進主查詢一起最佳化。
 
-**口說版**
+**20 秒口答**
 
 我會拆成兩個 CTE，第一個算每個部門的薪水總額，第二個把它加總成全公司總額，最後接起來算百分比。好處是每一步都有名字，由上往下讀就懂。要注意分母的口徑，這裡沒有部門的員工不算在內，我會主動說明。
 
@@ -830,7 +830,7 @@ ORDER BY d.dept_id;
 
 - 用 JOIN 寫要注意什麼？→ 一個部門有多個高薪員工時會重複，要 `DISTINCT`。
 
-**口說版**
+**20 秒口答**
 
 IN 是先算出有高薪員工的部門清單，再看部門編號在不在清單裡；EXISTS 是對每個部門檢查有沒有符合條件的員工。這題兩者結果一樣，差別在否定版，NOT IN 遇到 NULL 會失效，NOT EXISTS 不會。效能我會看執行計畫，不死背。
 
@@ -880,7 +880,7 @@ ORDER BY MIN(hire_date);
 - `GROUP BY tenure` 用別名在 SQL Server 可以嗎？→ 不行，要把整個 `CASE` 再寫一次。
 - 想把三組攤成三個欄位？→ 條件聚合：`COUNT(CASE WHEN ... THEN 1 END)` 各寫一個。
 
-**口說版**
+**20 秒口答**
 
 我會用 CASE WHEN 依到職日分成三組，條件從最嚴格的滿五年開始寫，因為 CASE 會回傳第一個成立的分支。分好組之後 GROUP BY 這個 CASE 的結果，再 COUNT 人數。日期加減在各資料庫寫法不同，SQLite 用 date 函式加修飾詞。
 
@@ -932,7 +932,7 @@ ORDER BY is_total, dept_id;
 - 有沒有內建的寫法？→ 有些資料庫支援 `GROUP BY ROLLUP` 自動產生小計列；SQLite 沒有，所以用 `UNION ALL` 自己加。
 - 為什麼合計用 `COUNT(*)` 而不是加總上面的數字？→ 都可以；直接從原表算比較直覺，也能順便驗證明細加起來對不對（4 + 3 + 4 + 1 + 0 = 12）。
 
-**口說版**
+**20 秒口答**
 
 我會用 UNION ALL 把兩個查詢疊起來，上面是每個部門的人數，下面是一列 Total。為了讓合計排在最後，兩邊都加一個排序用的欄位，最外層再 ORDER BY。用 UNION ALL 而不是 UNION，因為不需要去重，也比較快。
 
@@ -981,7 +981,7 @@ ORDER BY salary DESC, emp_id;
 - 「Sales 第二高的薪水」用哪個？→ `DENSE_RANK() = 2` → 70000。
 - 「Sales 薪水排名前 2 的人」呢？→ 先問同分怎麼算；`RANK() <= 2` 是 Ivy、Jack 兩人。
 
-**口說版**
+**20 秒口答**
 
 三個都依排序編號，差別在同分。Sales 有兩個九萬、兩個七萬，ROW_NUMBER 是一二三四，RANK 是一一三三，同號後跳號，DENSE_RANK 是一一二二，同號不跳號。所以找第幾高的薪水用 DENSE_RANK，每組只取一筆用 ROW_NUMBER。
 
@@ -1029,7 +1029,7 @@ ORDER BY dept_id, rank_in_dept, name;
 - 用 `GROUP BY` 做得到嗎？→ 要先 `GROUP BY` 算部門總額，再 JOIN 回員工表，比較囉嗦。
 - 比例加起來是 100 嗎？→ 四捨五入後不一定剛好 100。
 
-**口說版**
+**20 秒口答**
 
 我會用 SUM 搭配 OVER PARTITION BY 部門，讓每個人旁邊都有自己部門的薪水總額，再用自己的薪水去除。排名用 RANK 一樣依部門分組，依薪水由高到低。視窗函式的好處是保留每一列，不用像 GROUP BY 那樣先聚合再 JOIN 回來。
 
@@ -1081,7 +1081,7 @@ ORDER BY dept_id, hire_date, emp_id;
 - 不加 `emp_id` 會怎樣？為什麼？→ 有 `ORDER BY` 時預設範圍包含排序值相同的列，同一天的兩人都會是 4。
 - 想要「累計薪資」？→ 把 `COUNT(*)` 換成 `SUM(salary)`。
 
-**口說版**
+**20 秒口答**
 
 我用 COUNT 星號搭配 OVER，PARTITION BY 部門讓每個部門各自重新累計，ORDER BY 到職日決定累計的順序。要注意同一天到職的人，預設會被一起算，所以我在排序裡再加上員工編號，讓每一列都是逐筆累計。
 
@@ -1147,7 +1147,7 @@ SELECT (
 - 用視窗函式怎麼寫？→ `DENSE_RANK() OVER (ORDER BY salary DESC) = N`，外面包 `MAX()`，同樣能在沒有資料時回傳 `NULL`。
 - 要寫成函式（N 是參數）？→ 應用程式裡用參數化查詢把 N−1 帶進 `OFFSET ?`。
 
-**口說版**
+**20 秒口答**
 
 第 N 高是第 N 個不同的薪水，所以我先 DISTINCT，由高到低排，用 OFFSET N 減一取一筆，再包成純量子查詢，沒有資料時才會回傳 NULL 而不是零列。我也會排除 NULL 的薪水，因為有些資料庫會把 NULL 排在最前面。
 
@@ -1202,7 +1202,7 @@ ORDER BY d.dept_id, r.rnk, r.name;
 - MySQL 5.7 沒有視窗函式怎麼辦？→ 相關子查詢：「同部門裡比我高的不同薪水少於 2 個」。
 - 改成 `RANK() <= 2` 結果會差在哪？→ Sales 只剩 Ivy、Jack（下一名是第 3 名）；Engineering 一樣是 Alice、Bob、Carol。
 
-**口說版**
+**20 秒口答**
 
 我在 CTE 裡用 DENSE_RANK，依部門分組、薪水由高到低排名，外層篩排名小於等於二，再 JOIN 部門表拿名稱。用 DENSE_RANK 是因為同薪水都要列，而且算的是前兩個薪水等級。如果面試官指的是名次前二，就改用 RANK。
 
@@ -1267,7 +1267,7 @@ SELECT COUNT(*) AS remaining FROM employees;
 - 刪完之後怎麼避免再發生？→ 加 `UNIQUE` 約束（索引）。
 - 如果 email 大小寫不同（`Kevin.Yang@...`）？→ 分組前先 `LOWER(TRIM(email))`。
 
-**口說版**
+**20 秒口答**
 
 我會先用 SELECT 找出要刪的列，條件是編號不在每個 email 的最小編號清單裡，確認無誤後，在交易裡用同樣的條件 DELETE。刪完再檢查一次沒有重複的 email，才 COMMIT。最後我會建議加上唯一約束，避免重複資料再出現。
 
@@ -1312,7 +1312,7 @@ ORDER BY reports DESC, m.name;
 - 要包含沒有部屬的人（顯示 0）？→ `LEFT JOIN`，人數用 `COUNT(e.emp_id)`。
 - 要算「整個團隊」（包含間接部屬）？→ 需要 `WITH RECURSIVE` 往下展開組織樹。
 
-**口說版**
+**20 秒口答**
 
 這是 self join，員工表當成主管 m 和部屬 e，用部屬的主管編號對到主管的員工編號，再依主管分組算人數和平均薪水。分組用主管的編號而不是名字，避免同名的人被併在一起。AVG 會跳過薪水是 NULL 的部屬。
 
@@ -1369,7 +1369,7 @@ SELECT name FROM employees WHERE hire_date >= '2020-01-01' AND hire_date < '2021
 - 還有哪些情況用不到索引？→ `LIKE '%xx'`、複合索引沒用到最左欄位、隱含型別轉換、資料太少或選擇性太低。
 - 一定要用函式查詢怎麼辦？→ 有些資料庫支援函式索引（expression index），直接對運算式建索引。
 
-**口說版**
+**20 秒口答**
 
 因為索引排序的是到職日本身，套上取年份的函式後，資料庫只能每一列都算一次再比，變成全表掃描。改法是寫成對欄位本身的範圍條件，大於等於 2020 年一月一日、小於隔年一月一日，就能用到索引，我會用 EXPLAIN 確認。
 
@@ -1411,7 +1411,7 @@ SELECT emp_id, name, salary FROM employees WHERE emp_id IN (2, 3);
 - 隔離等級有哪些？→ Read Uncommitted、Read Committed、Repeatable Read、Serializable，越嚴格越安全、併發越低。
 - 應用程式裡怎麼寫？→ 例如 Python `sqlite3` 的 `with conn:`，區塊成功就 commit、例外就 rollback。
 
-**口說版**
+**20 秒口答**
 
 我會把兩個 UPDATE 包在同一個交易裡，BEGIN 開始、兩個都成功才 COMMIT，任何一個失敗就 ROLLBACK。這就是原子性；一致性是前後總薪資不變；隔離性是別人看不到改一半的狀態；持久性是提交之後不會遺失。
 
@@ -1444,7 +1444,7 @@ SQLite 沒有 `TRUNCATE`，用不加 `WHERE` 的 `DELETE`。
 - 為什麼 `TRUNCATE` 比較快？→ 不逐列刪除、不逐列記錄、不觸發 `ON DELETE` trigger。
 - 不小心 `DROP` 了怎麼辦？→ 靠備份還原；所以正式環境的危險操作要有權限控管和審核。
 
-**口說版**
+**20 秒口答**
 
 DELETE 是逐列刪除，可以加條件，也能回復；TRUNCATE 一次清空整張表，比較快，但不能加條件，能不能回復要看資料庫，MySQL 不行，PostgreSQL 可以；DROP 是連表的結構一起刪掉。SQLite 沒有 TRUNCATE，用不加條件的 DELETE。
 
@@ -1490,7 +1490,7 @@ Sales 被 4 列員工資料參照，但 `'Sales'` 和 `'Taichung'` 只存了一�
 
 - 什麼時候會刻意反正規化？→ 讀多寫少、查詢速度優先的場景，用冗餘換掉 JOIN。
 
-**口說版**
+**20 秒口答**
 
 正規化是把資料拆到不同的表，讓每個事實只存一份，避免重複資料更新時不一致。這份資料的部門名稱和地點只存在部門表，員工只記部門編號，部門搬家只要改一列。代價是查詢要 JOIN，所以報表有時會刻意反正規化。
 
@@ -1525,7 +1525,7 @@ Sales 被 4 列員工資料參照，但 `'Sales'` 和 `'Taichung'` 只存了一�
 - 使用者在問題裡藏指令（prompt injection）怎麼辦？→ 權限已經限制了能做的事；另外不要讓模型同時有寫入或對外發送的能力。
 - schema 很大放不進 prompt？→ 先用檢索找出相關的表和欄位，只放相關的部分。
 
-**口說版**
+**20 秒口答**
 
 我會做三層防護。第一層是資料庫權限，給工具一個只能讀特定 View 的帳號；第二層是執行前檢查，只接受單一 SELECT，限制筆數和時間；第三層是驗證結果，檢查空值和列數，並把 SQL 給使用者看。
 
@@ -1590,7 +1590,7 @@ rejected: cannot sort by 'salary; DROP TABLE employees'
 - 換成 PostgreSQL（psycopg）要改什麼？→ 佔位符號從 `?` 改成 `%s`，概念完全一樣。
 - 使用者輸入的 `%`、`_` 會被當成萬用字元，要怎麼處理？→ 先跳脫這兩個字元，再搭配 `ESCAPE`。
 
-**口說版**
+**20 秒口答**
 
 第一個問題是關鍵字直接用字串拼進 SQL，會被 SQL injection，要改成參數化查詢，把百分比符號放在參數值裡。第二個問題是排序欄位也是直接拼接，但欄位名稱不能用參數代入，所以我會用白名單檢查，不在清單裡就拒絕。
 
