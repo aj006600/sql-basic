@@ -103,7 +103,7 @@ def fmt_value(v) -> str:
         if "." not in s and s not in ("inf", "-inf", "nan"):
             s += ".0"
         return s
-    return str(v).replace("|", r"\|").replace("*", r"\*")
+    return str(v).replace("|", r"\|").replace("*", r"\*").replace("\n", "<br>")
 
 
 def render_table(columns: list[str], rows: list[tuple]) -> list[str]:
