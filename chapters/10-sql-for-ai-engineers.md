@@ -1,25 +1,23 @@
 # 第 10 章 AI 應用工程師會被延伸問的 SQL【加分】
 
-> **一句話重點**：AI 應用把 SQL 交給**使用者輸入**或**模型產生**時，安全靠三層：值用**參數化**、名稱用**白名單**、整段由 LLM 產生的 SQL 用**唯讀連線 + 檢查 + 結果驗證**。
+> **一句話重點**：AI 應用把 SQL 交給**使用者輸入**或**模型產生**時，安全靠三層：值用**參數化**、名稱用**白名單**、整段由 LLM 產生的 SQL 用**唯讀連線 + 檢查 + 結果驗證**。本章的 Python 範例只用標準函式庫的 `sqlite3`，都由 `scripts/verify.py` 實際執行（工作目錄裡有 `data/practice.db`），輸出是真實結果。
 
-| 考點 | 優先級 |
-|---|---|
-| Text-to-SQL 的流程與風險（給 schema、唯讀權限、結果驗證） | 【加分】 |
-| SQL injection 與參數化查詢 | 【加分】 |
-| Python 連資料庫的基本寫法 | 【加分】 |
-| 向量資料庫與關聯式資料庫各自適合什麼 | 【加分】 |
-
-本章的 Python 範例都會被 `scripts/verify.py` 實際執行（工作目錄裡有 `data/practice.db`），下面的輸出是真實結果。只用到標準函式庫的 `sqlite3`。
+| # | 考點 | 優先級 | 一句話 |
+|---|---|---|---|
+| 10.1 | [Python 連資料庫的基本寫法](#101-python-連資料庫的基本寫法加分) | 【加分】 | `connect` → `execute(SQL, 參數)` → `fetchall` → `commit` → `close` |
+| 10.2 | [SQL injection 與參數化查詢](#102-sql-injection-與參數化查詢加分) | 【加分】 | 值用參數，名稱用白名單，不要自己拼字串 |
+| 10.3 | [Text-to-SQL 的流程與風險](#103-text-to-sql-的流程與風險加分) | 【加分】 | 給 schema、只允許單一 `SELECT`、唯讀帳號執行、驗證結果 |
+| 10.4 | [向量資料庫 vs 關聯式資料庫](#104-向量資料庫-vs-關聯式資料庫加分) | 【加分】 | 精確條件和交易用關聯式，語意相似度用向量；RAG 常兩個一起用 |
 
 ---
 
-## 語法與最小範例
+## 10.1 Python 連資料庫的基本寫法【加分】
 
-### Python 連資料庫的基本寫法【加分】
+### 題目
 
-```text
-connect() → execute(SQL, 參數) → fetchall() / fetchone() → commit() → close()
-```
+用 Python 查出 Engineering（`dept_id = 1`）薪水 10 萬以上的人；再把 Henry（`emp_id = 7`）的薪水改成 80000，確認有寫進去。
+
+### 解法
 
 <!-- verify: run -->
 ```python
@@ -52,16 +50,69 @@ Henry: 80000
 ```
 <!-- /output -->
 
+<details>
+<summary>說明</summary>
+
+```text
+connect() → execute(SQL, 參數) → fetchall() / fetchone() → commit() → close()
+```
+
 | 重點 | 說明 |
 |---|---|
-| 參數 | `?`（位置）或 `:name`（名稱），值放在第二個參數，**不要自己拼字串** |
+| 參數 | `?`（位置）或 `:name`（名稱），值放在第二個參數，**不要自己拼字串**（10.2） |
 | 交易 | 修改資料後要 `commit()`；`with conn:` 會自動 commit / rollback，但**不會關閉連線**（Python 官方文件的說明） |
 | 其他驅動 | 介面一樣（DB-API），但佔位符號不同：psycopg（PostgreSQL）和 mysql-connector 用 `%s` / `%(name)s`，pyodbc（SQL Server 常用）用 `?` |
 | 常見工具 | 分析時常用 pandas 的 `read_sql_query`，應用程式常用 SQLAlchemy；底層一樣是參數化查詢 |
 
-### SQL injection 與參數化查詢【加分】
+</details>
 
-SQL injection：把使用者輸入**直接拼進 SQL 字串**，輸入就有機會變成 SQL 的一部分。
+<details>
+<summary>常見錯誤</summary>
+
+**修改資料後忘了 `commit`**
+
+<!-- verify: run -->
+```python
+import sqlite3
+
+conn = sqlite3.connect("data/practice.db")
+conn.execute("UPDATE employees SET salary = 0 WHERE emp_id = 1")
+conn.close()                                   # 沒有 commit 就關掉
+
+conn = sqlite3.connect("data/practice.db")
+print(conn.execute("SELECT salary FROM employees WHERE emp_id = 1").fetchone()[0])
+```
+
+<!-- output -->
+```text
+150000
+```
+<!-- /output -->
+
+Alice 的薪水還是 150000：Python 的 `sqlite3` 在 `UPDATE` 前自動開了交易，沒有 `commit()` 就關閉連線，修改就被丟掉了。
+
+</details>
+
+<details>
+<summary>口答與追問</summary>
+
+**面試官：Python 怎麼連資料庫？要注意什麼？**
+
+Python 連資料庫是用 DB API 的驅動，連線、執行帶參數的 SQL、取回結果，改資料後要 commit，最後關閉連線。要注意沒 commit 就關閉會丟掉修改，而且參數只能代入值，不能代入欄位名稱。例如動態排序欄位，我會先用白名單檢查。
+
+- 追問：Web 服務每個請求都開新連線好嗎？→ 建立連線有成本，通常用連線池（connection pool）重複使用連線。
+
+</details>
+
+---
+
+## 10.2 SQL injection 與參數化查詢【加分】
+
+### 題目
+
+使用者在姓名搜尋框輸入 `nobody' OR '1'='1`。把輸入直接拼進 SQL 和用參數化查詢，各會查到幾筆？
+
+### 解法
 
 <!-- verify: run -->
 ```python
@@ -88,19 +139,93 @@ parameterized: 0 rows
 ```
 <!-- /output -->
 
-拼接後的條件變成 `name = 'nobody' OR '1'='1'`，永遠成立，13 個人全部被查出來。參數化時，SQL 和值是**分開**交給資料庫的：資料庫先解析好 SQL 的結構，值只會被填進 `?` 的位置，不可能再改變結構。
+<details>
+<summary>說明</summary>
 
-### Text-to-SQL 的流程與風險【加分】
+SQL injection：把使用者輸入**直接拼進 SQL 字串**，輸入就有機會變成 SQL 的一部分。拼接後的條件變成 `name = 'nobody' OR '1'='1'`，永遠成立，13 個人全部被查出來。參數化時，SQL 和值是**分開**交給資料庫的：資料庫先解析好 SQL 的結構，值只會被填進 `?` 的位置，不可能再改變結構。不管輸入看起來多無害（例如只是一個 id），一律用參數。
 
-| 步驟 | 做什麼 | 為什麼 |
-|---|---|---|
-| 1. 給 schema | 表、欄位、型別、外鍵、欄位說明、幾筆範例值、使用的資料庫方言 | 模型不知道你的表長怎樣，不給就會**編造欄位** |
-| 2. 產生 SQL | 加上 few-shot 範例和商業定義（例如「在職」怎麼判斷） | 同一句話可以有多種解讀 |
-| 3. 執行前檢查 | 只允許單一 `SELECT`、限制回傳列數、白名單資料表 | 擋掉 `DROP`、`DELETE` 和超大查詢 |
-| 4. 唯讀執行 | **唯讀帳號 / 唯讀連線**、設定 timeout | 最後一道防線：就算檢查被繞過也寫不進去 |
-| 5. 驗證結果 | 有沒有報錯、空結果、列數或數值是否合理；把 SQL 一起給使用者看 | 最危險的是「**能跑但答案錯**」 |
+</details>
 
-步驟 1：從資料庫直接產生 schema 描述，放進 prompt。SQLite 會保留建表時的原文，連欄位後面的註解都在：
+<details>
+<summary>常見錯誤</summary>
+
+**想用參數代入欄位名稱**
+
+`?` 只能代表「值」，不能代表欄位名稱或表名：
+
+<!-- verify: run -->
+```python
+import sqlite3
+
+conn = sqlite3.connect("data/practice.db")
+rows = conn.execute("SELECT name FROM employees ORDER BY ? DESC LIMIT 3", ("salary",)).fetchall()
+print(rows)
+```
+
+<!-- output -->
+```text
+[('Alice Chen',), ('Bob Lin',), ('Carol Wu',)]
+```
+<!-- /output -->
+
+不會報錯，但結果不是薪水最高的三個人：這等於「依常數字串 `'salary'` 排序」，每一列都一樣，順序沒有意義。欄位名稱要用**白名單**：
+
+<!-- verify: run -->
+```python
+import sqlite3
+
+SORTABLE = {"salary", "hire_date", "name"}
+
+def top3(conn, order_by):
+    if order_by not in SORTABLE:
+        raise ValueError(f"cannot sort by {order_by!r}")
+    sql = f"SELECT name FROM employees WHERE {order_by} IS NOT NULL ORDER BY {order_by} DESC LIMIT 3"
+    return conn.execute(sql).fetchall()
+
+conn = sqlite3.connect("data/practice.db")
+print(top3(conn, "salary"))
+try:
+    top3(conn, "salary; DROP TABLE employees")
+except ValueError as exc:
+    print("rejected:", exc)
+```
+
+<!-- output -->
+```text
+[('Alice Chen',), ('Grace Liu',), ('Bob Lin',)]
+rejected: cannot sort by 'salary; DROP TABLE employees'
+```
+<!-- /output -->
+
+</details>
+
+<details>
+<summary>口答與追問</summary>
+
+**面試官：什麼是 SQL injection？怎麼防？**
+
+SQL injection 是把使用者輸入直接拼進 SQL 字串，輸入就可能改變查詢的結構。參數化把 SQL 和值分開交給資料庫，值只會被當成資料。例如輸入單引號加 OR 一等於一，拼接會查出所有人，參數化則一筆都查不到。
+
+- 追問：用 ORM 就一定安全嗎？→ ORM 一般的查詢會參數化，但只要用了 raw SQL 又自己拼字串，一樣有風險。
+- 追問：除了參數化還有什麼？→ 最小權限的資料庫帳號、輸入驗證、錯誤訊息不要直接回傳給使用者。
+
+</details>
+
+---
+
+## 10.3 Text-to-SQL 的流程與風險【加分】
+
+### 題目
+
+面試官：你在做一個內部的 Text-to-SQL 工具，讓同事用自然語言查資料。讓模型產生 SQL 再執行，你會怎麼確保它不傷害資料庫、也不給出錯的答案？
+
+### 口答
+
+Text-to-SQL 是給模型 schema 產生 SQL，檢查只允許單一查詢並限制筆數，再用唯讀帳號執行、驗證結果。最大的風險是 SQL 能跑但答案錯，以及模型被誘導去改資料。所以唯讀權限是最後防線，再用已知答案的測試題評估。
+
+### 示範
+
+**步驟 1：從資料庫直接產生 schema 描述，放進 prompt（SQLite 會保留建表時的原文，連欄位後面的註解都在）**
 
 <!-- verify: run -->
 ```python
@@ -133,7 +258,7 @@ CREATE TABLE employees (
 ```
 <!-- /output -->
 
-步驟 3、4：執行模型產生的 SQL 時的最小防護：
+**步驟 3、4：執行模型產生的 SQL 時的最小防護**
 
 <!-- verify: run -->
 ```python
@@ -181,51 +306,7 @@ BLOCKED OperationalError - attempt to write a readonly database
 ```
 <!-- /output -->
 
-字串檢查只是第一層，很容易有漏洞；真正可靠的是**資料庫層的權限**：正式環境給 Text-to-SQL 一個只有 `SELECT` 權限、只看得到特定 View 的帳號。
-
-### 向量資料庫 vs 關聯式資料庫【加分】
-
-| | 關聯式資料庫 | 向量資料庫 |
-|---|---|---|
-| 存什麼 | 結構化的列與欄 | 向量（embedding）+ metadata |
-| 怎麼查 | 精確條件：`=`、範圍、JOIN、聚合 | **相似度**：找和查詢向量最接近的 k 筆（cosine、內積） |
-| 索引 | B-tree 等 | 近似最近鄰（ANN）索引，例如 HNSW，用一點準確度換速度 |
-| 一致性 | ACID 交易 | 依產品而定，通常以檢索速度為主 |
-| 適合 | 訂單、使用者、權限、報表：「營收是多少」 | 語意搜尋、RAG 檢索、推薦：「哪些段落和這個問題意思接近」 |
-
-實務上常一起用：RAG 的文件片段和向量放向量資料庫，使用者、權限、文件的 metadata 放關聯式資料庫，檢索時用 metadata 先過濾（例如只搜這個使用者看得到的文件）。PostgreSQL 也可以裝 pgvector 擴充，在同一個資料庫裡做兩件事；資料量或延遲要求很高時，再考慮專門的向量資料庫。
-
----
-
-## 實際執行的例子
-
-### 例 1：參數化查詢包成函式
-
-<!-- verify: run -->
-```python
-import sqlite3
-
-def employees_hired_between(conn, start, end):
-    return conn.execute(
-        "SELECT name, hire_date FROM employees "
-        "WHERE hire_date >= ? AND hire_date < ? ORDER BY hire_date",
-        (start, end),
-    ).fetchall()
-
-conn = sqlite3.connect("data/practice.db")
-for name, hire_date in employees_hired_between(conn, "2020-01-01", "2021-01-01"):
-    print(hire_date, name)
-```
-
-<!-- output -->
-```text
-2020-01-10 Carol Wu
-2020-06-01 Grace Liu
-2020-10-01 Lily Hsu
-```
-<!-- /output -->
-
-### 例 2：把查詢結果交給 LLM 前先做基本檢查
+**步驟 5：把查詢結果交給 LLM 前先做基本檢查**
 
 <!-- verify: run -->
 ```python
@@ -256,151 +337,65 @@ warning: avg_salary has 1 NULL value(s)
 ```
 <!-- /output -->
 
-`avg_salary` 有 `NULL`（Legal 沒有員工）：交給模型解讀前就要知道，否則模型可能把它說成「平均薪水 0 元」。
+<details>
+<summary>說明</summary>
 
----
+| 步驟 | 做什麼 | 為什麼 |
+|---|---|---|
+| 1. 給 schema | 表、欄位、型別、外鍵、欄位說明、幾筆範例值、使用的資料庫方言 | 模型不知道你的表長怎樣，不給就會**編造欄位** |
+| 2. 產生 SQL | 加上 few-shot 範例和商業定義（例如「在職」怎麼判斷） | 同一句話可以有多種解讀 |
+| 3. 執行前檢查 | 只允許單一 `SELECT`、限制回傳列數、白名單資料表 | 擋掉 `DROP`、`DELETE` 和超大查詢 |
+| 4. 唯讀執行 | **唯讀帳號 / 唯讀連線**、設定 timeout | 最後一道防線：就算檢查被繞過也寫不進去 |
+| 5. 驗證結果 | 有沒有報錯、空結果、列數或數值是否合理；把 SQL 一起給使用者看 | 最危險的是「**能跑但答案錯**」 |
 
-## 常見陷阱
+- 字串檢查只是第一層，很容易有漏洞；真正可靠的是**資料庫層的權限**：正式環境給 Text-to-SQL 一個只有 `SELECT` 權限、只看得到特定 View 的帳號（隱藏薪資、個資等敏感欄位）。
+- 步驟 5 的 `avg_salary` 有 `NULL`（Legal 沒有員工）：交給模型解讀前就要知道，否則模型可能把它說成「平均薪水 0 元」。
 
-### 陷阱 1：用 f-string 把使用者輸入拼進 SQL
+</details>
 
-見上面的 SQL injection 示範。不管輸入看起來多無害（例如只是一個 id），一律用參數。
+<details>
+<summary>常見錯誤</summary>
 
-### 陷阱 2：想用參數代入欄位名稱
+- **讓 LLM 用有寫入權限的帳號執行 SQL**：模型產生的 SQL 可能因為誤解、或被 prompt injection（使用者在問題裡藏指令）而包含 `DELETE`、`DROP`。字串檢查擋不住所有寫法，一定要用唯讀帳號 / 唯讀連線（上面的 `run_readonly`）。
+- **只檢查「有沒有報錯」**：最常見的錯不是語法錯，而是**能跑但語意錯**：[3.7](03-join.md#37-join-造成列數膨脹常考) 的列數膨脹、[4.6](04-null.md#46-not-in-遇到-null必考) 的 `NOT IN` 遇到 `NULL`、LEFT JOIN 後用 `COUNT(*)`。這些在 Text-to-SQL 裡一樣會發生，所以要用已知答案的測試題評估、檢查結果是否合理，並把 SQL 顯示給使用者確認。
 
-❌ `?` 只能代表「值」，不能代表欄位名稱或表名：
+</details>
 
-<!-- verify: run -->
-```python
-import sqlite3
+<details>
+<summary>追問</summary>
 
-conn = sqlite3.connect("data/practice.db")
-rows = conn.execute("SELECT name FROM employees ORDER BY ? DESC LIMIT 3", ("salary",)).fetchall()
-print(rows)
-```
-
-<!-- output -->
-```text
-[('Alice Chen',), ('Bob Lin',), ('Carol Wu',)]
-```
-<!-- /output -->
-
-不會報錯，但結果不是薪水最高的三個人：這等於「依常數字串 `'salary'` 排序」，每一列都一樣，順序沒有意義。
-
-✅ 欄位名稱用**白名單**：
-
-<!-- verify: run -->
-```python
-import sqlite3
-
-SORTABLE = {"salary", "hire_date", "name"}
-
-def top3(conn, order_by):
-    if order_by not in SORTABLE:
-        raise ValueError(f"cannot sort by {order_by!r}")
-    sql = f"SELECT name FROM employees WHERE {order_by} IS NOT NULL ORDER BY {order_by} DESC LIMIT 3"
-    return conn.execute(sql).fetchall()
-
-conn = sqlite3.connect("data/practice.db")
-print(top3(conn, "salary"))
-try:
-    top3(conn, "salary; DROP TABLE employees")
-except ValueError as exc:
-    print("rejected:", exc)
-```
-
-<!-- output -->
-```text
-[('Alice Chen',), ('Grace Liu',), ('Bob Lin',)]
-rejected: cannot sort by 'salary; DROP TABLE employees'
-```
-<!-- /output -->
-
-### 陷阱 3：修改資料後忘了 commit
-
-<!-- verify: run -->
-```python
-import sqlite3
-
-conn = sqlite3.connect("data/practice.db")
-conn.execute("UPDATE employees SET salary = 0 WHERE emp_id = 1")
-conn.close()                                   # 沒有 commit 就關掉
-
-conn = sqlite3.connect("data/practice.db")
-print(conn.execute("SELECT salary FROM employees WHERE emp_id = 1").fetchone()[0])
-```
-
-<!-- output -->
-```text
-150000
-```
-<!-- /output -->
-
-Alice 的薪水還是 150000：Python 的 `sqlite3` 在 `UPDATE` 前自動開了交易，沒有 `commit()` 就關閉連線，修改就被丟掉了。
-
-### 陷阱 4：讓 LLM 用有寫入權限的帳號執行 SQL
-
-模型產生的 SQL 可能因為誤解、或被 prompt injection（使用者在問題裡藏指令）而包含 `DELETE`、`DROP`。字串檢查擋不住所有寫法，一定要用唯讀帳號 / 唯讀連線（上面的 `run_readonly`）。
-
-### 陷阱 5：只檢查「有沒有報錯」
-
-最常見的錯不是語法錯，而是**能跑但語意錯**：第 3 章的列數膨脹、第 4 章的 `NOT IN` 遇到 `NULL`、LEFT JOIN 後用 `COUNT(*)`。這些在 Text-to-SQL 裡一樣會發生，所以要用已知答案的測試題評估、檢查結果是否合理，並把 SQL 顯示給使用者確認。
-
----
-
-## 面試追問鏈
-
-**Q1：你會怎麼設計一個 Text-to-SQL 功能？**
-
-答：給模型 schema（含欄位說明、範例值、方言）和幾個範例，產生 SQL 後先檢查只允許單一 `SELECT`、限制列數，再用唯讀帳號執行並設 timeout，最後驗證結果並把 SQL 一起回傳給使用者。
-
-- 追問：怎麼防止模型刪資料？→ 資料庫層：唯讀帳號、只開放必要的 View。應用層：只接受 `SELECT`、包子查詢加 `LIMIT`、timeout。兩層都要，應用層的字串檢查不能單獨依賴。
-- 追問：怎麼提升正確率？→ 欄位加上說明和範例值、提供 few-shot 範例、把資料庫的錯誤訊息回傳給模型讓它修正、schema 太大時先檢索相關的表再放進 prompt。
+- 追問：怎麼提升正確率？→ 欄位加上說明和範例值、提供 few-shot 範例、把資料庫的錯誤訊息回傳給模型讓它修正、schema 太大放不進 prompt 時先檢索相關的表再放進去。
 - 追問：怎麼評估？→ 準備「問題 → 標準答案」的測試集，比對**執行結果**是否一致（而不是比 SQL 字串，因為同一題有很多種寫法）。
+- 追問：使用者在問題裡藏指令（prompt injection）怎麼辦？→ 權限已經限制了能做的事；另外不要讓模型同時有寫入或對外發送的能力。
 
-**Q2：什麼是 SQL injection？參數化為什麼能防？**
-
-答：把使用者輸入直接拼進 SQL 字串，輸入就可能改變 SQL 的結構，例如輸入 `' OR '1'='1` 讓條件永遠成立。參數化時 SQL 結構和值分開傳給資料庫，值永遠只會被當成資料。
-
-- 追問：用 ORM 就一定安全嗎？→ ORM 一般的查詢會參數化，但只要用了 raw SQL 又自己拼字串，一樣有風險。
-- 追問：表名、欄位名稱要動態決定怎麼辦？→ 參數不能代入名稱，用白名單比對後再組字串。
-- 追問：除了參數化還有什麼？→ 最小權限的資料庫帳號、輸入驗證、錯誤訊息不要直接回傳給使用者。
-
-**Q3：Python 怎麼連資料庫？要注意什麼？**
-
-答：用 DB-API 的驅動（`sqlite3`、psycopg、mysql-connector 等）：`connect`、`execute` 帶參數、`fetchall`，修改後 `commit`，最後 `close`。
-
-- 追問：為什麼要 `commit`？→ 修改在交易裡，沒有 `commit` 就關閉連線，修改會被丟掉（陷阱 3）。
-- 追問：Web 服務每個請求都開新連線好嗎？→ 建立連線有成本，通常用連線池（connection pool）重複使用連線。
-
-**Q4：向量資料庫和關聯式資料庫各適合什麼？**
-
-答：關聯式資料庫適合精確條件、JOIN、聚合和交易，例如訂單和權限；向量資料庫適合用 embedding 做相似度搜尋，例如 RAG 找出和問題語意最接近的文件段落。
-
-- 追問：RAG 系統裡兩個怎麼分工？→ 向量和文件片段放向量資料庫，使用者、權限、文件 metadata 放關聯式資料庫；檢索時先用 metadata 過濾，再做相似度搜尋。
-- 追問：一定要另外架向量資料庫嗎？→ 不一定，PostgreSQL 裝 pgvector 就能存向量和做相似度查詢；規模或延遲要求很高時再考慮專門的產品。
+</details>
 
 ---
 
-## 20 秒口答
+## 10.4 向量資料庫 vs 關聯式資料庫【加分】
 
-先看面試官的問題，自己講一次、控制在 20 秒內，再對照下面的回答。
-
-面試官：讓模型產生 SQL 再執行，你會怎麼確保安全？
-
-Text-to-SQL 是給模型 schema 產生 SQL，檢查只允許單一查詢並限制筆數，再用唯讀帳號執行、驗證結果。最大的風險是 SQL 能跑但答案錯，以及模型被誘導去改資料。所以唯讀權限是最後防線，再用已知答案的測試題評估。
-
-面試官：什麼是 SQL injection？怎麼防？
-
-SQL injection 是把使用者輸入直接拼進 SQL 字串，輸入就可能改變查詢的結構。參數化把 SQL 和值分開交給資料庫，值只會被當成資料。例如輸入單引號加 OR 一等於一，拼接會查出所有人，參數化則一筆都查不到。
-
-面試官：Python 怎麼連資料庫？要注意什麼？
-
-Python 連資料庫是用 DB API 的驅動，連線、執行帶參數的 SQL、取回結果，改資料後要 commit，最後關閉連線。要注意沒 commit 就關閉會丟掉修改，而且參數只能代入值，不能代入欄位名稱。例如動態排序欄位，我會先用白名單檢查。
+### 題目
 
 面試官：關聯式資料庫和向量資料庫差在哪？在 RAG 裡怎麼搭配？
 
+### 口答
+
 關聯式資料庫擅長精確條件、JOIN、聚合和交易，向量資料庫擅長用 embedding 找語意最接近的資料。兩者常在 RAG 裡一起用。例如段落向量放向量資料庫，權限和 metadata 放關聯式資料庫，查詢時先過濾權限再做相似度搜尋。
+
+<details>
+<summary>說明</summary>
+
+| | 關聯式資料庫 | 向量資料庫 |
+|---|---|---|
+| 存什麼 | 結構化的列與欄 | 向量（embedding）+ metadata |
+| 怎麼查 | 精確條件：`=`、範圍、JOIN、聚合 | **相似度**：找和查詢向量最接近的 k 筆（cosine、內積） |
+| 索引 | B-tree 等 | 近似最近鄰（ANN）索引，例如 HNSW，用一點準確度換速度 |
+| 一致性 | ACID 交易 | 依產品而定，通常以檢索速度為主 |
+| 適合 | 訂單、使用者、權限、報表：「營收是多少」 | 語意搜尋、RAG 檢索、推薦：「哪些段落和這個問題意思接近」 |
+
+實務上常一起用：RAG 的文件片段和向量放向量資料庫，使用者、權限、文件的 metadata 放關聯式資料庫，檢索時用 metadata 先過濾（例如只搜這個使用者看得到的文件）。不一定要另外架向量資料庫：PostgreSQL 裝 pgvector 擴充，就能在同一個資料庫裡做兩件事；資料量或延遲要求很高時，再考慮專門的向量資料庫。
+
+</details>
 
 ---
 
@@ -435,34 +430,55 @@ print(employees_in(conn, 3))
 
 </details>
 
-**2.** 用 named placeholder（`:name`）寫：找出指定部門裡薪水大於等於指定金額的人。
+**2.** 下面的 Python 函式有兩個問題，找出來並修正。
+
+<!-- verify: skip (intentionally vulnerable example) -->
+```python
+def search(conn, keyword, sort_by):
+    sql = f"SELECT name, salary FROM employees WHERE name LIKE '%{keyword}%' ORDER BY {sort_by}"
+    return conn.execute(sql).fetchall()
+```
 
 <details>
 <summary>答案</summary>
+
+1. `keyword` 直接拼進 SQL → SQL injection，例如輸入 `' OR '1'='1' --` 就會改變查詢。值要用參數。
+2. `sort_by` 是欄位名稱，**不能**用參數代入，也不能直接拼使用者輸入 → 用白名單。
 
 <!-- verify: run -->
 ```python
 import sqlite3
 
+SORTABLE = {"name", "salary", "hire_date"}
+
+def search(conn, keyword, sort_by):
+    if sort_by not in SORTABLE:
+        raise ValueError(f"cannot sort by {sort_by!r}")
+    sql = f"SELECT name, salary FROM employees WHERE name LIKE ? ORDER BY {sort_by}"
+    return conn.execute(sql, (f"%{keyword}%",)).fetchall()
+
 conn = sqlite3.connect("data/practice.db")
-params = {"dept": 2, "min_salary": 110000}
-rows = conn.execute(
-    "SELECT name, salary FROM employees "
-    "WHERE dept_id = :dept AND salary >= :min_salary ORDER BY salary DESC",
-    params,
-).fetchall()
-print(rows)
+print(search(conn, "an", "salary"))
+print(search(conn, "' OR '1'='1' --", "name"))
+try:
+    search(conn, "a", "salary; DROP TABLE employees")
+except ValueError as exc:
+    print("rejected:", exc)
 ```
 
 <!-- output -->
 ```text
-[('Grace Liu', 125000), ('Frank Huang', 110000)]
+[('Kevin Yang', 70000), ('Kevin Yang', 70000), ('Ivy Chang', 90000), ('Jack Wang', 90000), ('Frank Huang', 110000)]
+[]
+rejected: cannot sort by 'salary; DROP TABLE employees'
 ```
 <!-- /output -->
 
+惡意輸入在參數化後只是一個奇怪的關鍵字，查不到任何人；排序欄位不在白名單就直接拒絕。`%` 萬用字元放在參數值裡（`f"%{keyword}%"`），而不是寫在 SQL 字串裡。換成 PostgreSQL（psycopg）只要把佔位符號從 `?` 改成 `%s`；使用者輸入的 `%`、`_` 會被當成萬用字元，要先跳脫這兩個字元，再搭配 `ESCAPE`。
+
 </details>
 
-**3.** 把陷阱 2 的 `top3` 擴充成可以指定排序方向（`ASC` / `DESC`），方向也要用白名單。
+**3.** 把 10.2 常見錯誤裡的 `top3` 擴充成可以指定排序方向（`ASC` / `DESC`），方向也要用白名單。
 
 <details>
 <summary>答案</summary>
