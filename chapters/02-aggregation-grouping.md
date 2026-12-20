@@ -510,14 +510,14 @@ GROUP BY dept_id;
 - 每組有好幾個人，第一段的 `name` 只是從組裡挑一列的值（這裡剛好是每組第一個人），和平均薪水毫無關係。SQLite 稱這種欄位為 bare column。
 - SQLite 的特例：搭配 `MAX()` 或 `MIN()` 時，這個欄位會取自最大 / 最小值那一列。但 Sales 的 Ivy 和 Jack 同樣是 90000，第二段只出現 Ivy；換到其他資料庫也直接報錯。**不要依賴這個行為**。
 - PostgreSQL、SQL Server、MySQL 5.7.5 之後的預設設定（`ONLY_FULL_GROUP_BY`）都會報錯，各家的錯誤訊息見 [dialects.md](../dialects.md#8-group-by-的嚴格程度)。
-- 想清楚要的是什麼：要每個部門的統計值，`SELECT` 只放分組欄位和聚合函式（2.2）；要「每個部門最高薪的是誰」，是另一個問題，見 [8.2](08-classic-problems.md)。
+- 想清楚要的是什麼：要每個部門的統計值，`SELECT` 只放分組欄位和聚合函式（2.2）；要「每個部門最高薪的是誰」，是另一個問題，見 [8.2](08-classic-problems.md#82-每個部門薪水最高的人必考)。
 
 </details>
 
 <details>
 <summary>追問</summary>
 
-- 追問：那要怎麼拿到「每組最大值那一列的其他欄位」？→ 子查詢算出每組最大值再 JOIN 回來比對，或 `RANK()` 視窗函式（[第 8 章](08-classic-problems.md)）。
+- 追問：那要怎麼拿到「每組最大值那一列的其他欄位」？→ 子查詢算出每組最大值再 JOIN 回來比對，或 `RANK()` 視窗函式（[8.2](08-classic-problems.md#82-每個部門薪水最高的人必考)）。
 
 </details>
 

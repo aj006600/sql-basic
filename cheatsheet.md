@@ -65,3 +65,15 @@
 | 3 | `WHERE salary = NULL` | 永遠 0 列，要寫 `IS NULL` |
 | 4 | `WHERE id NOT IN (SELECT col FROM t)`，`col` 有 `NULL` | 子查詢有一個 `NULL` 就回傳 0 列：改用 `NOT EXISTS` |
 | 5 | `LEFT JOIN b ... WHERE b.col = 'x'` | `WHERE` 把補 `NULL` 的列篩掉，等於 INNER JOIN：右表條件放進 `ON` |
+
+## 7. 題型 → 工具
+
+| 看到題目在問 | 想到 | 例題 |
+|---|---|---|
+| 第 N 高 / 第 N 大的「值」 | `DISTINCT` + `ORDER BY` + `LIMIT 1 OFFSET N-1`，包成純量子查詢；或 `DENSE_RANK() = N` | [8.1](chapters/08-classic-problems.md#81-第二高的薪水必考) |
+| 每組的最大 / 最小「是誰」 | 子查詢算出每組最大值再 JOIN 回來；或 `RANK() OVER (PARTITION BY ...) = 1` | [8.2](chapters/08-classic-problems.md#82-每個部門薪水最高的人必考) |
+| 重複 | `GROUP BY 欄位 HAVING COUNT(*) > 1` | [8.3](chapters/08-classic-problems.md#83-找出重複的資料必考) |
+| 沒有 / 從未 | `NOT EXISTS`、`LEFT JOIN ... WHERE 右表主鍵 IS NULL` | [8.4](chapters/08-classic-problems.md#84-從沒擔任主管的員工必考) |
+| 和「同一張表的另一列」比較（主管、前一天） | Self join（或 `LAG`） | [8.5](chapters/08-classic-problems.md#85-薪水高於自己主管的員工必考) |
+| 每組的統計，沒有資料的組也要列 | 從「組」那張表 `LEFT JOIN`，`COUNT(右表主鍵)` | [8.6](chapters/08-classic-problems.md#86-每個部門人數與平均薪水必考) |
+| 每組前 N 名 | CTE 裡算排名，外層 `WHERE rnk <= N` | [7.4](chapters/07-window-functions.md#74-每個部門薪水前-n-名常考) |

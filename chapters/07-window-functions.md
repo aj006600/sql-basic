@@ -179,7 +179,7 @@ SELECT dept_id, name, salary FROM ranked WHERE rn = 1 ORDER BY dept_id;
 （4 列）
 <!-- /output -->
 
-Sales 只出現一個人，但 Ivy 和 Jack 都是最高的 90000。`ROW_NUMBER` 一定會給不同號碼，誰拿到 1 也沒有保證。同分都要列出來，用 `RANK`（或 `DENSE_RANK`），完整寫法見 [8.2](08-classic-problems.md)。
+Sales 只出現一個人，但 Ivy 和 Jack 都是最高的 90000。`ROW_NUMBER` 一定會給不同號碼，誰拿到 1 也沒有保證。同分都要列出來，用 `RANK`（或 `DENSE_RANK`），完整寫法見 [8.2](08-classic-problems.md#82-每個部門薪水最高的人必考)。
 
 </details>
 
@@ -190,7 +190,7 @@ Sales 只出現一個人，但 Ivy 和 Jack 都是最高的 90000。`ROW_NUMBER`
 
 ROW_NUMBER、RANK、DENSE_RANK 都是依排序編號，差別只在同分。ROW_NUMBER 硬給不同號碼，RANK 同分同號但後面跳號，DENSE_RANK 同分同號而且不跳號。例如薪水十五萬、十二萬、十二萬、九萬五，三個函式分別是一二三四、一二二四、一二二三。
 
-- 追問：「第二高的薪水」用哪個？→ `DENSE_RANK() = 2`，因為「第二高」指的是第二個不同的薪水值（[8.1](08-classic-problems.md)）。Sales 有兩個 90000、兩個 70000，第二高是 70000。
+- 追問：「第二高的薪水」用哪個？→ `DENSE_RANK() = 2`，因為「第二高」指的是第二個不同的薪水值（[8.1](08-classic-problems.md#81-第二高的薪水必考)）。Sales 有兩個 90000、兩個 70000，第二高是 70000。
 - 追問：什麼時候用 `ROW_NUMBER`？→ 每組只要剛好一筆的時候，例如去重、每個客戶最新一筆訂單、每個部門最資深的人（練習 2）。
 
 </details>
@@ -341,7 +341,7 @@ ORDER BY dept_id, rnk, name;
 <details>
 <summary>說明</summary>
 
-視窗函式不能直接放在 `WHERE`（見常見錯誤），所以要先在 CTE / 子查詢裡算好排名，外層再篩。全公司的前 N 名不用 `PARTITION BY`，見 [8.7](08-classic-problems.md)。
+視窗函式不能直接放在 `WHERE`（見常見錯誤），所以要先在 CTE / 子查詢裡算好排名，外層再篩。全公司的前 N 名不用 `PARTITION BY`，見 [8.7](08-classic-problems.md#87-前-n-名必考)。
 
 </details>
 
