@@ -19,6 +19,24 @@ Markers go on the line right before the opening fence (blank lines in between ar
 Every block gets its own fresh copy of the database built from data/seed.sql, so DELETE, DROP
 and transaction demos never affect other blocks. Floats are printed like the sqlite3 CLI
 (15 significant digits), NULL is printed as NULL.
+
+Layout of chapters/NN-*.md (reported as failures, also with --update):
+    # 第 N 章 標題【必考|常考|加分】          N matches the file name
+    > **一句話重點**：...                      the only paragraph before the index
+    | # | 考點 | 優先級 | 一句話 |              one row per topic: number, [title](#anchor), priority
+    ## N.1 標題【...】 ... ## N.k 標題【...】  topics numbered from 1, then
+    ## 練習題                                  **1.** ... each followed by <details><summary>答案</summary>
+A topic is either
+    ### 題目 / ### 解法                        解法 holds only **labels**, code blocks and outputs;
+                                               folds: 先問清楚? 說明 常見錯誤? 口答與追問
+                                               (a 【加分】 topic may end with 追問 or nothing instead)
+    ### 題目 / ### 口答 [/ ### 示範]           for spoken questions; 示範 holds only labels, code, outputs;
+                                               folds: 說明 常見錯誤? 追問?
+Folds are <details> blocks in that order, not nested, with nothing outside them after the code;
+口答與追問 opens with the interviewer's question (**面試官：...**).
+
+Links in every checked file must point to an existing file, and #anchors to an existing heading
+(GitHub's anchor rules).
 """
 
 from __future__ import annotations
@@ -263,6 +281,230 @@ def process_file(path: Path, base: sqlite3.Connection, update: bool, stats: Stat
     return failures
 
 
+# --------------------------------------------------------------------------- chapter layout
+
+PRIORITY = r"【(?:必考|常考|加分)】"
+CHAPTER_TITLE = re.compile(rf"^# 第 (\d+) 章 .+{PRIORITY}$")
+SUMMARY_START = "> **一句話重點**："
+INDEX_HEADER = "| # | 考點 | 優先級 | 一句話 |"
+INDEX_ROW = re.compile(r"^\| (\d+\.\d+) \| \[(.+)\]\(#([^)]+)\) \| (【..】) \| .+ \|$")
+TOPIC = re.compile(rf"^## (\d+)\.(\d+) (.+?)({PRIORITY})$")
+PRACTICE = "## 練習題"
+PRACTICE_ITEM = re.compile(r"^\*\*(\d+)\.\*\* ")
+SUMMARY_LINE = re.compile(r"^<summary>(.+)</summary>$")
+LABEL_LINE = re.compile(r"^\*\*.+\*\*$")
+CODE_PARTS = {"解法", "示範"}
+# The two shapes a topic can take, and the folds each allows, in order (required ones marked).
+WRITE_PARTS = ["題目", "解法"]
+WRITE_FOLDS = [("先問清楚", False), ("說明", True), ("常見錯誤", False), ("口答與追問", True)]
+TALK_PARTS = [["題目", "口答"], ["題目", "口答", "示範"]]
+TALK_FOLDS = [("說明", True), ("常見錯誤", False), ("追問", False)]
+
+
+def fence_mask(lines: list[str]) -> list[bool]:
+    """True for every line that is part of a fenced code block, fences included."""
+    mask, ticks = [False] * len(lines), ""
+    for i, line in enumerate(lines):
+        if ticks:
+            mask[i] = True
+            if line.rstrip() == ticks:
+                ticks = ""
+        elif FENCE_OPEN.match(line):
+            mask[i] = True
+            ticks = FENCE_OPEN.match(line).group(1)
+    return mask
+
+
+def check_folds(names: list[str], allowed: list[tuple[str, bool]], optional_last: bool) -> str | None:
+    """Return a complaint if the fold names are not an in-order subset with the required ones present."""
+    order = [n for n, _ in allowed]
+    if any(n not in order for n in names) or names != sorted(names, key=order.index) or len(set(names)) != len(names):
+        return f"folds must be {order} in this order (optional ones may be left out), found {names}"
+    missing = [n for n, required in allowed if required and n not in names and not (optional_last and n == order[-1])]
+    return f"missing fold(s) {missing}" if missing else None
+
+
+def check_topic(lines: list[str], mask: list[bool], start: int, end: int, rel: str, bonus: bool) -> list[str]:
+    where = f"{rel}:{start + 1}"
+    failures = []
+    parts = [(i, lines[i][4:].strip()) for i in range(start + 1, end) if not mask[i] and lines[i].startswith("### ")]
+    names = [n for _, n in parts]
+    if names == WRITE_PARTS:
+        folds_allowed = WRITE_FOLDS
+    elif names in TALK_PARTS:
+        folds_allowed = TALK_FOLDS
+    else:
+        return [f"{where}: a topic needs '### 題目' then '### 解法', or '### 題目', '### 口答' (and '### 示範'); found {names}"]
+
+    first_fold = next((i for i in range(parts[-1][0], end) if not mask[i] and lines[i].strip() == "<details>"), end)
+    for (i, name), nxt in zip(parts, [p[0] for p in parts[1:]] + [first_fold]):
+        if name not in CODE_PARTS:
+            continue
+        in_output = False
+        for k in range(i + 1, nxt):
+            text = lines[k].strip()
+            if text in (OUTPUT_BEGIN, OUTPUT_END):
+                in_output = text == OUTPUT_BEGIN
+                continue
+            if in_output or mask[k] or not text or LABEL_LINE.match(text) or MARKER.match(text):
+                continue
+            failures.append(f"{rel}:{k + 1}: '{name}' should hold only labels, code and output; fold this text: {text[:40]}")
+
+    folds, depth, open_at = [], 0, None
+    for k in range(first_fold, end):
+        text = lines[k].strip()
+        if mask[k]:
+            if depth == 0:
+                failures.append(f"{rel}:{k + 1}: code after the folds belongs inside a <details>")
+            continue
+        if text == "<details>":
+            if depth:
+                failures.append(f"{rel}:{k + 1}: nested <details>")
+            depth, open_at = depth + 1, k
+            m = SUMMARY_LINE.match(lines[k + 1].strip()) if k + 1 < end else None
+            if not m:
+                failures.append(f"{rel}:{k + 1}: <details> must be followed by a <summary> line")
+            else:
+                folds.append(m.group(1))
+                if m.group(1) == "口答與追問":
+                    body = next((lines[j].strip() for j in range(k + 2, end) if lines[j].strip()), "")
+                    if not body.startswith("**面試官："):
+                        failures.append(f"{rel}:{k + 1}: '口答與追問' starts with the interviewer's question (**面試官：...**)")
+        elif text == "</details>":
+            depth -= 1
+        elif depth == 0 and text and text != "---":
+            failures.append(f"{rel}:{k + 1}: text after the folds belongs inside a <details>: {text[:40]}")
+    if depth:
+        failures.append(f"{rel}:{open_at + 1}: <details> is not closed")
+    if bonus and folds_allowed is WRITE_FOLDS and "追問" in folds:
+        folds_allowed = WRITE_FOLDS[:-1] + [("追問", False)]  # a bonus topic may have follow-ups without a spoken answer
+    complaint = check_folds(folds, folds_allowed, optional_last=bonus)
+    if complaint:
+        failures.append(f"{where}: {complaint}")
+    return failures
+
+
+def check_practice(lines: list[str], mask: list[bool], start: int, end: int, rel: str) -> list[str]:
+    failures, expected, k = [], 1, start + 1
+    while k < end:
+        text = lines[k].strip()
+        if mask[k] or not text or text == "---" or (text.startswith("[") and k == end - 1):
+            k += 1
+            continue
+        m = PRACTICE_ITEM.match(text)
+        if not m:
+            failures.append(f"{rel}:{k + 1}: practice questions start with '**{expected}.**': {text[:40]}")
+            k += 1
+            continue
+        if int(m.group(1)) != expected:
+            failures.append(f"{rel}:{k + 1}: practice question should be numbered {expected}")
+        expected += 1
+        d = next((j for j in range(k + 1, end) if not mask[j] and lines[j].strip() == "<details>"), None)
+        if d is None or not (d + 1 < end and lines[d + 1].strip() == "<summary>答案</summary>"):
+            failures.append(f"{rel}:{k + 1}: each practice question needs a <details> with <summary>答案</summary>")
+            break
+        close = next((j for j in range(d + 1, end) if not mask[j] and lines[j].strip() == "</details>"), None)
+        if close is None:
+            failures.append(f"{rel}:{d + 1}: <details> is not closed")
+            break
+        if any(not mask[j] and lines[j].strip() == "<details>" for j in range(d + 1, close)):
+            failures.append(f"{rel}:{d + 1}: nested <details>")
+        k = close + 1
+    return failures
+
+
+def check_chapter(path: Path) -> list[str]:
+    """Chapter layout: title, one summary, a linked topic index, numbered topics, practice last."""
+    rel = os.path.relpath(path, ROOT)
+    lines = path.read_text(encoding="utf-8").splitlines()
+    mask = fence_mask(lines)
+    m = CHAPTER_TITLE.match(lines[0]) if lines else None
+    if not m:
+        return [f"{rel}:1: first line must be '# 第 N 章 標題【必考/常考/加分】'"]
+    chapter = int(m.group(1))
+    if not path.name.startswith(f"{chapter:02d}-"):
+        return [f"{rel}:1: chapter number {chapter} does not match the file name"]
+
+    failures = []
+    sections = [i for i, line in enumerate(lines) if not mask[i] and line.startswith("## ")]
+    intro = [(i, lines[i].strip()) for i in range(1, sections[0] if sections else len(lines)) if lines[i].strip()]
+    if not intro or not intro[0][1].startswith(SUMMARY_START):
+        failures.append(f"{rel}:2: the chapter starts with one '{SUMMARY_START}' paragraph")
+    rest = [(i, t) for i, t in intro[1:] if t != "---"]
+    if not rest or rest[0][1] != INDEX_HEADER:
+        failures.append(f"{rel}: after the summary comes the topic index '{INDEX_HEADER}'")
+    index_rows = [INDEX_ROW.match(t) for _, t in rest[2:]]
+    for (i, t), row in zip(rest[2:], index_rows):
+        if not row:
+            failures.append(f"{rel}:{i + 1}: only the summary and the topic index go before the first topic: {t[:40]}")
+
+    if not sections or lines[sections[-1]].strip() != PRACTICE:
+        failures.append(f"{rel}: the last '## ' section must be '{PRACTICE}'")
+    topics = []
+    for n, s in enumerate(sections):
+        if lines[s].strip() == PRACTICE:
+            if n != len(sections) - 1:
+                failures.append(f"{rel}:{s + 1}: '{PRACTICE}' must be the last section")
+            continue
+        t = TOPIC.match(lines[s].strip())
+        if not t:
+            failures.append(f"{rel}:{s + 1}: topics are '## {chapter}.N 標題【必考/常考/加分】': {lines[s][:40]}")
+            continue
+        if int(t.group(1)) != chapter or int(t.group(2)) != len(topics) + 1:
+            failures.append(f"{rel}:{s + 1}: expected topic {chapter}.{len(topics) + 1}")
+        topics.append((f"{t.group(1)}.{t.group(2)}", t.group(3), t.group(4), slugify(lines[s][3:])))
+        end = sections[n + 1] if n + 1 < len(sections) else len(lines)
+        failures += check_topic(lines, mask, s, end, rel, bonus=t.group(4) == "【加分】")
+
+    listed = [(r.group(1), r.group(2), r.group(4), r.group(3)) for r in index_rows if r]
+    if listed != [(num, title.replace("*", r"\*"), tag, anchor) for num, title, tag, anchor in topics]:
+        failures.append(f"{rel}: the topic index must list every topic in order with its title, priority and anchor")
+
+    if sections and lines[sections[-1]].strip() == PRACTICE:
+        failures += check_practice(lines, mask, sections[-1], len(lines), rel)
+    return failures
+
+
+# --------------------------------------------------------------------------- links
+
+LINK = re.compile(r"\]\(([^)\s]+)\)")
+
+
+def slugify(heading: str) -> str:
+    """GitHub's heading anchor: lowercase, drop punctuation, spaces to hyphens."""
+    text = re.sub(r"[`*]", "", heading.strip().lower())
+    return re.sub(r"[^\w\- ]", "", text).replace(" ", "-")
+
+
+def anchors_of(path: Path, cache: dict) -> set[str]:
+    if path not in cache:
+        lines = path.read_text(encoding="utf-8").splitlines()
+        mask = fence_mask(lines)
+        cache[path] = {slugify(re.sub(r"^#+ ", "", l)) for i, l in enumerate(lines)
+                       if not mask[i] and re.match(r"^#{1,6} ", l)}
+    return cache[path]
+
+
+def check_links(path: Path, cache: dict) -> list[str]:
+    rel = os.path.relpath(path, ROOT)
+    lines = path.read_text(encoding="utf-8").splitlines()
+    mask = fence_mask(lines)
+    failures = []
+    for i, line in enumerate(lines):
+        if mask[i]:
+            continue
+        for target in LINK.findall(line):
+            if target.startswith(("http://", "https://", "mailto:")):
+                continue
+            file_part, _, anchor = target.partition("#")
+            dest = (path.parent / file_part).resolve() if file_part else path
+            if not dest.exists():
+                failures.append(f"{rel}:{i + 1}: link to a missing file: {target}")
+            elif anchor and dest.suffix == ".md" and anchor not in anchors_of(dest, cache):
+                failures.append(f"{rel}:{i + 1}: link to a missing heading: {target}")
+    return failures
+
+
 def default_files() -> list[Path]:
     return sorted(ROOT.glob("*.md")) + sorted((ROOT / "chapters").glob("*.md"))
 
@@ -276,10 +518,13 @@ def main() -> int:
     print(f"SQLite {sqlite3.sqlite_version} · seed: {SEED.relative_to(ROOT)}")
     base = build_base()
     files = [f.resolve() for f in args.files] or default_files()
-    total, all_failures = Stats(), []
+    total, all_failures, anchor_cache = Stats(), [], {}
     for path in files:
         stats = Stats()
         failures = process_file(path, base, args.update, stats)
+        if path.parent == ROOT / "chapters":
+            failures += check_chapter(path)
+        failures += check_links(path, anchor_cache)
         all_failures += failures
         for field in ("ran", "errors_expected", "skipped", "python"):
             setattr(total, field, getattr(total, field) + getattr(stats, field))
