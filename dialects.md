@@ -39,30 +39,14 @@
 
 ## 1. 取前 N 筆、分頁、同分
 
-SQLite、MySQL、PostgreSQL 都用 `LIMIT`：
-
-```sql
-SELECT name, salary FROM employees ORDER BY salary DESC LIMIT 3;
-```
-
-<!-- output -->
-| name | salary |
-|---|---|
-| Alice Chen | 150000 |
-| Grace Liu | 125000 |
-| Bob Lin | 120000 |
-
-（3 列）
-<!-- /output -->
-
-SQL Server 沒有 `LIMIT`，用 `TOP`（官方建議一律加括號）：
+SQLite、MySQL、PostgreSQL 都用 `LIMIT`（[1.6](chapters/01-query-basics.md#16-limit--offset必考)）：`ORDER BY salary DESC LIMIT 3`。SQL Server 沒有 `LIMIT`，用 `TOP`（官方建議一律加括號）：
 
 <!-- verify: skip (SQL Server) -->
 ```sql
 SELECT TOP (3) name, salary FROM employees ORDER BY salary DESC;
 ```
 
-**同分一起帶出來**：SQLite 的結果只有 Bob，Carol 也是 120000 卻被切掉了。
+**同分一起帶出來**：`LIMIT 3` 只拿到 Bob，同樣是 120000 的 Carol 被切掉了。
 
 <!-- verify: skip (SQL Server) -->
 ```sql
@@ -74,25 +58,7 @@ SELECT TOP (3) WITH TIES name, salary FROM employees ORDER BY salary DESC;
 SELECT name, salary FROM employees ORDER BY salary DESC FETCH FIRST 3 ROWS WITH TIES;
 ```
 
-SQLite、MySQL 沒有這個語法，用視窗函式（MySQL 8.0+）：
-
-```sql
-SELECT name, salary
-FROM (SELECT name, salary, RANK() OVER (ORDER BY salary DESC) AS rnk
-      FROM employees WHERE salary IS NOT NULL) AS t
-WHERE rnk <= 3;
-```
-
-<!-- output -->
-| name | salary |
-|---|---|
-| Alice Chen | 150000 |
-| Grace Liu | 125000 |
-| Bob Lin | 120000 |
-| Carol Wu | 120000 |
-
-（4 列）
-<!-- /output -->
+SQLite、MySQL 沒有這個語法，用視窗函式 `RANK() <= 3`（MySQL 8.0+），寫法見 [8.7](chapters/08-classic-problems.md#87-前-n-名必考)。
 
 **分頁**（第 3 頁、每頁 10 筆）：
 
@@ -274,7 +240,7 @@ SELECT name, salary FROM employees WHERE dept_id = 2 ORDER BY salary NULLS LAST;
 
 ## 8. GROUP BY 的嚴格程度
 
-`SELECT` 裡放了不在 `GROUP BY`、也不在聚合函式裡的欄位（第 2 章陷阱 3）：
+`SELECT` 裡放了不在 `GROUP BY`、也不在聚合函式裡的欄位（[2.7](chapters/02-aggregation-grouping.md#27-select-裡放了不在-group-by-的欄位常考)）：
 
 | 資料庫 | 行為 |
 |---|---|
@@ -301,7 +267,7 @@ SELECT name, salary FROM employees WHERE dept_id = 2 ORDER BY salary NULLS LAST;
 | `RIGHT JOIN` | 3.39.0+ | ✅ | ✅ | ✅ |
 | `FULL OUTER JOIN` | 3.39.0+ | 語法中沒有 | ✅ | ✅ |
 
-沒有 `FULL OUTER JOIN` 時的替代寫法見第 3 章：`LEFT JOIN` 的結果 `UNION ALL` 右表對不到的列（不要用 `UNION`）。
+沒有 `FULL OUTER JOIN` 時的替代寫法見 [3.1](chapters/03-join.md#31-四種-join-的差別必考)：`LEFT JOIN` 的結果 `UNION ALL` 右表對不到的列（不要用 `UNION`）。
 
 ## 11. 字串聚合（把多列串成一個字串）
 
@@ -343,7 +309,7 @@ GROUP BY dept_id;
 
 | 資料庫 | 寫法 | 注意 |
 |---|---|---|
-| SQLite | `"x"`（也接受 `` `x` `` 和 `[x]`） | 雙引號裡的名字如果不是欄位，會退回當成字串（第 1 章陷阱 2） |
+| SQLite | `"x"`（也接受 `` `x` `` 和 `[x]`） | 雙引號裡的名字如果不是欄位，會退回當成字串（[1.1](chapters/01-query-basics.md#11-select--from--where必考) 的常見錯誤） |
 | MySQL | `` `x` `` | 雙引號預設是**字串**，開 `ANSI_QUOTES` 模式才是識別字 |
 | PostgreSQL | `"x"` | 加了雙引號就分大小寫；沒加引號的名字一律轉小寫 |
 | SQL Server | `[x]`，或 `"x"`（`QUOTED_IDENTIFIER ON`，預設） | |
@@ -367,7 +333,7 @@ GROUP BY dept_id;
 | CTE（`WITH`） | 3.8.3 | 8.0 | 8.4 | 很早就有 |
 | `RIGHT` / `FULL OUTER JOIN` | 3.39.0 | `RIGHT` 有，`FULL` 語法中沒有 | ✅ | ✅ |
 
-面試官如果說「我們還在用 MySQL 5.7」，代表**沒有視窗函式也沒有 CTE**，前 N 名要改用相關子查詢（第 8 章 Q7）。
+面試官如果說「我們還在用 MySQL 5.7」，代表**沒有視窗函式也沒有 CTE**，前 N 名要改用相關子查詢（[8.7](chapters/08-classic-problems.md#87-前-n-名必考) 的追問）。
 
 ---
 
