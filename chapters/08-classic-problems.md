@@ -390,7 +390,7 @@ ORDER BY salary DESC, row_num;
 
 `RANK` 和 `DENSE_RANK` 在「前 3 名」剛好一樣；換成「前 4 名」就不同了：`RANK() <= 4` 還是那 4 個人（Frank 是第 5 名），`DENSE_RANK() <= 4` 會多出 Frank（第 4 個不同的薪水）。
 
-「**每個部門**前 N 名」就是加上 `PARTITION BY dept_id`，見[第 7 章](07-window-functions.md#每個部門薪水前-n-名常考)。
+「**每個部門**前 N 名」就是加上 `PARTITION BY dept_id`，見[第 7 章](07-window-functions.md#74-每個部門薪水前-n-名常考)。
 
 ---
 
