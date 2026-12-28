@@ -2,6 +2,32 @@
 
 > `WHERE` 決定留下哪些**列**，`ORDER BY` 和 `LIMIT` 最後才決定怎麼排、取幾筆。最常寫錯的是 `AND` 和 `OR` 混用沒加括號，以及取前幾名時沒想到**同分**。
 
+本章的範例都查 `employees` 這張表，用到的欄位如下，對照著看每個範例多了誰、少了誰：
+
+```sql
+SELECT emp_id, name, dept_id, salary, hire_date FROM employees;
+```
+
+<!-- output -->
+| emp_id | name | dept_id | salary | hire_date |
+|---|---|---|---|---|
+| 1 | Alice Chen | 1 | 150000 | 2018-03-01 |
+| 2 | Bob Lin | 1 | 120000 | 2019-07-15 |
+| 3 | Carol Wu | 1 | 120000 | 2020-01-10 |
+| 4 | David Lee | 1 | 95000 | 2021-05-20 |
+| 5 | Frank Huang | 2 | 110000 | 2019-11-11 |
+| 6 | Grace Liu | 2 | 125000 | 2020-06-01 |
+| 7 | Henry Tsai | 2 | NULL | 2024-02-01 |
+| 8 | Ivy Chang | 3 | 90000 | 2018-08-08 |
+| 9 | Jack Wang | 3 | 90000 | 2021-03-15 |
+| 10 | Kevin Yang | 3 | 70000 | 2023-07-01 |
+| 11 | Lily Hsu | 4 | 75000 | 2020-10-01 |
+| 12 | Mike Kuo | NULL | 60000 | 2024-06-01 |
+| 13 | Kevin Yang | 3 | 70000 | 2023-07-01 |
+
+（13 列）
+<!-- /output -->
+
 ## 1.1 `AND` 比 `OR` 先算
 
 **`AND` 的優先順序比 `OR` 高，兩個混用時要加括號，或改用 `IN`。**
