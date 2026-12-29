@@ -1,8 +1,6 @@
 # SQL 基礎快速上手
 
-> **重整中**：新版一章一章從舊版搬過來，只留面試會考、容易答錯的內容，太細的不收。
-
-每章是濃縮的教學：一條規則、一個最小範例（結果直接顯示在下面）、最常見的錯和改法。
+> AI 應用工程師面試前的 SQL 基礎：每章只留最常見、最重要的觀念，用一條規則、一個最小範例、一個最常見的錯講完。
 
 | 章 | 內容 |
 |---:|---|
@@ -15,7 +13,7 @@
 | 7 | [Window function](07-window-functions.md) |
 | 8 | [資料庫觀念](08-database-concepts.md) |
 
-舊版的完整內容在 [legacy/](legacy/README.md)，新版完成後會移除。
+第 1–4 章是寫查詢的基本功，第 5–7 章是 subquery、CASE WHEN 和 window function，第 8 章是常被問的資料庫觀念。依順序讀；每章開頭先列出用到的資料，範例的結果就寫在 SQL 下面，先自己想一下會查出什麼，再看結果。
 
 ## 練習資料庫
 
@@ -36,11 +34,13 @@ sqlite3 -box -nullvalue NULL data/practice.db   # 進入互動模式，NULL 顯�
 
 ## 驗證
 
-每段 SQL 都實際執行過，結果表格和錯誤訊息是 **SQLite 3.50.4**（Python 3.13.7 的 `sqlite3` 模組）的真實結果：
+所有結果表格和錯誤訊息都是 **SQLite 3.50.4**（Python 3.13.7 的 `sqlite3` 模組）實際執行的結果，由 [`scripts/verify.py`](scripts/verify.py) 產生和檢查：
 
 ```bash
-python3 scripts/verify.py            # 檢查新版的章節
+python3 scripts/verify.py            # 檢查所有章節
 python3 scripts/verify.py --update   # 用實際執行結果改寫輸出
 ```
+
+verify 也會檢查每章的版面（標題、一句話重點、節號連續、不用 emoji 圖示）、每個連結都找得到，以及這份 README 有列出每一章。
 
 練習用的 SQLite 比標準 SQL 寬鬆：`SELECT` 放沒分組的欄位、`WHERE` 用 `SELECT` 的 alias，在 SQLite 都能跑。章節裡寫的是標準 SQL 的行為，這類錯誤引用 **PostgreSQL 16.2** 實際執行的錯誤訊息（MySQL 8.4 也會報錯），不在 verify.py 的檢查範圍內。
