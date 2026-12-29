@@ -1,6 +1,6 @@
 # 第 8 章 資料庫觀念
 
-> Primary key 和 foreign key 讓資料**不重複、不指到不存在的東西**；index 用**多佔空間、寫入變慢**換來**讀取變快**；transaction 讓多個操作**全部成功或全部不算**。
+> Primary key 和 foreign key 讓資料**不重複、不指到不存在的東西**；index 用**多佔空間、寫入變慢**換來**讀取變快**；transaction 讓多個操作**全部成功或全部不算**。使用者的輸入一律用 **parameterized query**，不要拼進 SQL。
 
 本章的範例查這兩張表，用到的欄位如下：
 
@@ -149,3 +149,39 @@ Transaction 要保證的四件事，合稱 ACID：
 | 適合 | 訂單、金流、會員 | Cache、log、即時事件 |
 
 實務上常常一起用：主要資料放 relational database，cache 放 Redis。
+
+## 8.6 SQL injection 與 parameterized query
+
+**使用者的輸入不能直接拼進 SQL 字串，要用 parameterized query：SQL 裡用 placeholder 佔位，值另外交給資料庫。值只會被當成資料，改不了 SQL 的結構。**
+
+使用者在姓名搜尋框輸入 `nobody' OR '1'='1`，字串拼接和 parameterized query 並排比較：
+
+<!-- verify: run -->
+
+```python
+import sqlite3
+
+conn = sqlite3.connect("data/practice.db")
+cur = conn.cursor()
+user_input = "nobody' OR '1'='1"
+
+sql = f"SELECT name FROM employees WHERE name = '{user_input}'"
+print(sql)
+cur.execute(sql)
+print("string formatting:", len(cur.fetchall()), "rows")
+
+cur.execute("SELECT name FROM employees WHERE name = ?", (user_input,))
+print("parameterized:", len(cur.fetchall()), "rows")
+```
+
+<!-- output -->
+```text
+SELECT name FROM employees WHERE name = 'nobody' OR '1'='1'
+string formatting: 13 rows
+parameterized: 0 rows
+```
+<!-- /output -->
+
+拼接之後，輸入裡的引號把條件改成了 `name = 'nobody' OR '1'='1'`，`'1'='1'` 永遠成立，13 個人全部被查出來。用 parameterized query 時，整段輸入只是一個名字，沒有人叫這個名字，所以是 0 列。
+
+Placeholder 只能代表值，不能代表表名或欄位名，例如讓使用者選要依哪個欄位排序。這時要用 allowlist：只接受事先列好的欄位名稱。
