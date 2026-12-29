@@ -20,6 +20,13 @@ Every block gets its own fresh copy of the database built from data/seed.sql, so
 and transaction demos never affect other blocks. Floats are printed like the sqlite3 CLI
 (15 significant digits), NULL is printed as NULL.
 
+Chapter layout (files named NN-*.md in the repo root):
+    # 第 N 章 標題                 N is the file's number
+    > 一句話重點                    the first thing after the title
+    ## N.M 標題                    M counts from 1; no other headings
+Anything may sit between the one-liner and the first section (the chapter's source tables).
+No emoji icons anywhere in a chapter (plain ✓ and ✗ are fine), and README.md links every chapter.
+
 Links in every checked file must point to an existing file, and #anchors to an existing heading
 (GitHub's anchor rules).
 """
@@ -283,6 +290,52 @@ def fence_mask(lines: list[str]) -> list[bool]:
     return mask
 
 
+# --------------------------------------------------------------------------- layout
+
+CHAPTER_FILE = re.compile(r"^(\d{2})-[\w-]+\.md$")
+TITLE = re.compile(r"^# 第 (\d+) 章 \S")
+SECTION = re.compile(r"^## (\d+)\.(\d+) \S")
+HEADING = re.compile(r"^#{1,6} ")
+# Emoji icons such as ✅ ❌ ⚠️ 🟨; the plain marks ✓ (U+2713) and ✗ (U+2717) are allowed.
+EMOJI = re.compile("[\u2600-\u26ff\u2705\u270a-\u270b\u2728\u274c\u274e\u2753-\u2757\u2795-\u2797\u2b50\u2b55\U0001f000-\U0001faff]")
+
+
+def check_layout(path: Path, chapter: int) -> list[str]:
+    """Chapter files: title, one-liner, then ## N.M sections numbered from 1, and no emoji icons."""
+    rel = os.path.relpath(path, ROOT)
+    lines = path.read_text(encoding="utf-8").splitlines()
+    fence = fence_mask(lines)
+    failures = []
+    if not lines or not (m := TITLE.match(lines[0])) or int(m.group(1)) != chapter:
+        failures.append(f"{rel}:1: first line should be '# 第 {chapter} 章 標題'")
+    first = next((i for i in range(1, len(lines)) if lines[i].strip()), None)
+    if first is None or not lines[first].startswith("> "):
+        failures.append(f"{rel}:{(first or 0) + 1}: the title should be followed by a '> 一句話重點' line")
+    expected = 1
+    for i, line in enumerate(lines):
+        if EMOJI.search(line):
+            failures.append(f"{rel}:{i + 1}: emoji icon (use plain ✓ or ✗): {line.strip()}")
+        if i == 0 or fence[i] or not HEADING.match(line):
+            continue
+        m = SECTION.match(line)
+        if not m:
+            failures.append(f"{rel}:{i + 1}: only '## {chapter}.M 標題' headings are allowed: {line}")
+        elif (int(m.group(1)), int(m.group(2))) != (chapter, expected):
+            failures.append(f"{rel}:{i + 1}: section should be numbered {chapter}.{expected}: {line}")
+            expected = int(m.group(2)) + 1
+        else:
+            expected += 1
+    return failures
+
+
+def check_readme(path: Path) -> list[str]:
+    """README.md must link every chapter file."""
+    lines = path.read_text(encoding="utf-8").splitlines()
+    linked = {target.partition("#")[0] for line in lines for target in LINK.findall(line)}
+    return [f"README.md: does not link {p.name}" for p in sorted(ROOT.glob("*.md"))
+            if CHAPTER_FILE.match(p.name) and p.name not in linked]
+
+
 # --------------------------------------------------------------------------- links
 
 LINK = re.compile(r"\]\(([^)\s]+)\)")
@@ -324,7 +377,7 @@ def check_links(path: Path, cache: dict) -> list[str]:
 
 
 def default_files() -> list[Path]:
-    return sorted(ROOT.glob("*.md")) + sorted((ROOT / "chapters").glob("*.md"))
+    return sorted(ROOT.glob("*.md"))
 
 
 def main() -> int:
@@ -340,6 +393,10 @@ def main() -> int:
     for path in files:
         stats = Stats()
         failures = process_file(path, base, args.update, stats)
+        if path.parent == ROOT and (m := CHAPTER_FILE.match(path.name)):
+            failures += check_layout(path, int(m.group(1)))
+        elif path == ROOT / "README.md":
+            failures += check_readme(path)
         failures += check_links(path, anchor_cache)
         all_failures += failures
         for field in ("ran", "errors_expected", "skipped", "python"):
