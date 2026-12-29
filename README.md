@@ -37,4 +37,4 @@ python3 scripts/verify.py            # 檢查新版的章節
 python3 scripts/verify.py --update   # 用實際執行結果改寫輸出
 ```
 
-SQLite 能跑、其他資料庫會報錯的地方，文中引用的是 **PostgreSQL 16.2** 實際執行的錯誤訊息（MySQL 8.4 也確認會報錯），這部分不在 verify.py 的檢查範圍內。
+練習用的 SQLite 比標準 SQL 寬鬆：`SELECT` 放沒分組的欄位、`WHERE` 用 `SELECT` 的別名，在 SQLite 都能跑。章節裡寫的是標準 SQL 的行為，這類錯誤引用 **PostgreSQL 16.2** 實際執行的錯誤訊息（MySQL 8.4 也會報錯），不在 verify.py 的檢查範圍內。

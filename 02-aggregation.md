@@ -54,27 +54,7 @@ GROUP BY dept_id;
 
 沒有部門的 Mike 自成一組（`dept_id` 是 `NULL`）。
 
-最常見的錯：想順便列出最高薪的是誰，在 `SELECT` 加了 `name`：
-
-```sql
-SELECT dept_id, name, MAX(salary) AS highest
-FROM employees
-GROUP BY dept_id;
-```
-
-<!-- output -->
-| dept_id | name | highest |
-|---|---|---|
-| NULL | Mike Kuo | 60000 |
-| 1 | Alice Chen | 150000 |
-| 2 | Grace Liu | 125000 |
-| 3 | Ivy Chang | 90000 |
-| 4 | Lily Hsu | 75000 |
-
-（5 列）
-<!-- /output -->
-
-SQLite 能跑，`name` 取自最高薪的那一列，但 Sales 的 Ivy 和 Jack 同樣是 90000，只會出現一個。一組有好幾個人，`name` 要顯示誰沒有定義，所以 PostgreSQL、MySQL 都直接報錯，PostgreSQL 的訊息是 `column "employees.name" must appear in the GROUP BY clause or be used in an aggregate function`。要列出每組最高的是誰，用第 7 章的 `RANK()`。
+最常見的錯：想順便列出最高薪的是誰，寫成 `SELECT dept_id, name, MAX(salary) FROM employees GROUP BY dept_id`。一組有好幾個人，不知道 `name` 要顯示誰，所以會報錯：`column "employees.name" must appear in the GROUP BY clause or be used in an aggregate function`。要列出每組最高的是誰，用第 7 章的 `RANK()`。
 
 ## 2.2 `WHERE` 篩列，`HAVING` 篩組
 
@@ -153,4 +133,4 @@ ORDER BY total_salary DESC;
 
 `ORDER BY` 在 `SELECT` 之後，所以能用別名 `total_salary`。
 
-最常見的錯：在 `WHERE` 用 `SELECT` 的別名，例如 `SELECT name, salary * 12 AS annual FROM employees WHERE annual > 1400000`。PostgreSQL、MySQL 都會報錯，PostgreSQL 的訊息是 `column "annual" does not exist`；SQLite 是例外，能跑，所以在 SQLite 練習時不會發現。改法是在 `WHERE` 把運算式再寫一次：`WHERE salary * 12 > 1400000`。
+最常見的錯：在 `WHERE` 用 `SELECT` 的別名，例如 `SELECT name, salary * 12 AS annual FROM employees WHERE annual > 1400000`，會報錯：`column "annual" does not exist`。改法是在 `WHERE` 把運算式再寫一次：`WHERE salary * 12 > 1400000`。
