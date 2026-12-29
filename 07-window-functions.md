@@ -1,6 +1,6 @@
-# 第 7 章 視窗函式
+# 第 7 章 Window function
 
-> 視窗函式像 `GROUP BY` 一樣看一群列來計算，但**不會把列壓成一列**：每一列都留著，旁邊多一欄結果。排名、每組前 N 名都靠它。
+> Window function 像 `GROUP BY` 一樣看一群列來計算，但**不會把列壓成一列**：每一列都留著，旁邊多一欄結果。排名、每組前 N 名都靠它。
 
 本章的範例都查 `employees` 這張表，用到的欄位如下：
 
@@ -28,9 +28,9 @@ SELECT emp_id, name, dept_id, salary FROM employees;
 （13 列）
 <!-- /output -->
 
-## 7.1 視窗函式是什麼
+## 7.1 Window function 是什麼
 
-**`函式() OVER (PARTITION BY 分組欄位)` 對每一組計算，但每一列都保留，結果放在旁邊多出來的一欄。**
+**`function() OVER (PARTITION BY 分組欄位)` 對每一組計算，但每一列都保留，結果放在旁邊多出來的一欄。**
 
 **為什麼要用**：想在每個人旁邊放上自己部門的平均薪水，拿來比較。`GROUP BY` 做不到，一個部門只剩一列，名字不見了：
 
@@ -50,7 +50,7 @@ GROUP BY dept_id;
 （2 列）
 <!-- /output -->
 
-視窗函式保留每個人，旁邊多一欄部門平均：
+Window function 保留每個人，旁邊多一欄部門平均：
 
 ```sql
 SELECT name, dept_id, salary,
@@ -107,7 +107,7 @@ WHERE dept_id = 1;
 
 ## 7.3 每組前 N 名
 
-**視窗函式不能放在 `WHERE`。要篩排名，先在 CTE 裡算好，外層再用 `WHERE` 篩。**
+**Window function 不能放在 `WHERE`。要篩排名，先在 CTE 裡算好，外層再用 `WHERE` 篩。**
 
 Engineering 和 Sales 各自薪水前 2 名，同分都要列：
 
@@ -153,4 +153,4 @@ Error: misuse of window function RANK()
 ```
 <!-- /output -->
 
-視窗函式在 `SELECT` 那一步才算，`WHERE` 執行時還沒有排名（[2.3 的執行順序](02-aggregation.md#23-執行順序)）。
+Window function 在 `SELECT` 那一步才算，`WHERE` 執行時還沒有排名（[2.3 的執行順序](02-aggregation.md#23-執行順序)）。

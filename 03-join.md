@@ -1,6 +1,6 @@
 # 第 3 章 JOIN
 
-> JOIN 用 `ON` 的條件把兩張表的列配對起來。各種 JOIN 只差在**配對不到的列留不留**，留下來的那一邊補 `NULL`；一對多的 JOIN 會**複製列**。
+> JOIN 用 `ON` 的條件把兩張表的列配對起來。各種 JOIN 只差在**配對不到的列留不留**，留下來的那一邊補 `NULL`；one-to-many 的 JOIN 會**複製列**。
 
 本章的範例查這三張表，用到的欄位如下：
 
@@ -110,7 +110,7 @@ Mike 沒有部門，配對不到，`INNER JOIN` 就把他丟掉了；`LEFT JOIN`
 
 ## 3.2 找出沒有對應的資料
 
-**找「沒有」的資料：`LEFT JOIN` 之後，篩出右表主鍵是 `NULL` 的列。右表配對不到時，它的欄位全是 `NULL`。**
+**找「沒有」的資料：`LEFT JOIN` 之後，篩出右表 primary key 是 `NULL` 的列。右表配對不到時，它的欄位全是 `NULL`。**
 
 沒有任何員工的部門：
 
@@ -147,7 +147,7 @@ WHERE e.salary IS NULL;
 （2 列）
 <!-- /output -->
 
-Data 也被選出來了：它有員工，只是 Henry 的薪水本來就是 `NULL`，分不出是「沒配對到」還是「配對到了但值是 `NULL`」。要檢查右表一定有值的欄位，例如主鍵。
+Data 也被選出來了：它有員工，只是 Henry 的薪水本來就是 `NULL`，分不出是「沒配對到」還是「配對到了但值是 `NULL`」。要檢查右表一定有值的欄位，例如 primary key。
 
 ## 3.3 `LEFT JOIN` 時，右表的條件放 `ON`
 
@@ -205,7 +205,7 @@ Sales、HR、Legal 不見了。補 `NULL` 的列碰到 `e.salary >= 100000` 不�
 
 ## 3.4 Self join
 
-**同一張表取兩個別名，當成兩張表來 JOIN，用在同一張表裡的階層關係，例如員工和主管。**
+**同一張表取兩個 alias，當成兩張表來 JOIN，用在同一張表裡的階層關係，例如員工和主管。**
 
 薪水比自己主管高的員工：
 
@@ -226,9 +226,9 @@ WHERE e.salary > m.salary;
 
 `e` 是員工、`m` 是主管，配對條件是「員工的 `manager_id` = 主管的 `emp_id`」。最常見的錯是方向寫反：`ON e.emp_id = m.manager_id` 會讓 `e` 變成主管，查出來的是「薪水比部屬高的主管」。
 
-## 3.5 一對多 JOIN 會複製列
+## 3.5 One-to-many JOIN 會複製列
 
-**一對多 JOIN 時，「一」那邊的每一列會複製成「多」那邊的筆數；同時接兩個一對多，筆數會相乘，之後的 `COUNT`、`SUM` 就算多了。改法是先各自聚合，再 JOIN。**
+**One-to-many JOIN 時，one 那邊的每一列會複製成 many 那邊的筆數；同時接兩個 one-to-many，筆數會相乘，之後的 `COUNT`、`SUM` 就算多了。改法是先各自 aggregate，再 JOIN。**
 
 每個部門的人數和專案總預算，直接把員工和專案都接上部門：
 
@@ -253,7 +253,7 @@ ORDER BY d.dept_id;
 
 Engineering 實際上是 4 個人、2 個專案、總預算 800000，但每個人都配上 2 個專案，變成 4 × 2 = 8 列：人數變成 8，預算被加了 4 次。
 
-改法：在子查詢裡先把員工、專案各自聚合成「一個部門一列」，再 JOIN：
+改法：在 subquery 裡先把員工、專案各自 aggregate 成「一個部門一列」，再 JOIN：
 
 ```sql
 SELECT d.dept_name, e.headcount, p.total_budget

@@ -1,6 +1,6 @@
-# 第 5 章 子查詢與 CTE
+# 第 5 章 Subquery 與 CTE
 
-> 子查詢是**先算出一個中間結果，再拿來用**；CTE（`WITH`）是幫子查詢取名字，讓查詢由上往下、一步一步讀。只是要篩選時用 `IN` / `EXISTS`，不要用 JOIN。
+> Subquery 是**先算出一個中間結果，再拿來用**；CTE（`WITH`）是幫 subquery 取名字，讓查詢由上往下、一步一步讀。只是要篩選時用 `IN` / `EXISTS`，不要用 JOIN。
 
 本章的範例查這三張表，用到的欄位如下：
 
@@ -62,7 +62,7 @@ SELECT project_name, dept_id FROM projects;
 
 ## 5.1 先算出一個值再比
 
-**`WHERE` 不能直接寫 `salary > AVG(salary)`，因為 `WHERE` 執行時還沒聚合。用子查詢先把平均算成一個值，再拿每個人和它比。**
+**`WHERE` 不能直接寫 `salary > AVG(salary)`，因為 `WHERE` 執行時還沒算 aggregate function。用 subquery 先把平均算成一個值，再拿每個人和它比。**
 
 薪水高於全公司平均的員工：
 
@@ -84,11 +84,11 @@ WHERE salary > (SELECT AVG(salary) FROM employees);
 （5 列）
 <!-- /output -->
 
-最常見的錯：子查詢回傳了不只一列。例如想找「比 Data 部門每個人都高」的人，寫成 `WHERE salary > (SELECT salary FROM employees WHERE dept_id = 2)`，會報錯：`more than one row returned by a subquery used as an expression`。拿一個值去和好幾個值比，要先想清楚是比哪一個：比每個人都高，就和最大值比，`(SELECT MAX(salary) FROM employees WHERE dept_id = 2)`，結果只有 Alice。
+最常見的錯：subquery 回傳了不只一列。例如想找「比 Data 部門每個人都高」的人，寫成 `WHERE salary > (SELECT salary FROM employees WHERE dept_id = 2)`，會報錯：`more than one row returned by a subquery used as an expression`。拿一個值去和好幾個值比，要先想清楚是比哪一個：比每個人都高，就和最大值比，`(SELECT MAX(salary) FROM employees WHERE dept_id = 2)`，結果只有 Alice。
 
 ## 5.2 `IN` 和 `EXISTS`
 
-**`IN` 看值在不在子查詢回傳的清單裡；`EXISTS` 看子查詢有沒有回傳任何一列，所以習慣寫 `SELECT 1`。**
+**`IN` 看值在不在 subquery 回傳的清單裡；`EXISTS` 看 subquery 有沒有回傳任何一列，所以習慣寫 `SELECT 1`。**
 
 至少有一個專案的部門，兩種寫法結果一樣：
 
@@ -148,9 +148,9 @@ JOIN projects p ON p.dept_id = d.dept_id;
 
 只是要篩選、結果不需要另一張表的欄位時，用 `IN` 或 `EXISTS`，每個部門最多出現一次。
 
-## 5.3 相關子查詢
+## 5.3 Correlated subquery
 
-**子查詢裡引用了外層的欄位，就是相關子查詢：外層的每一列，都用自己的值算一次子查詢。內外層要各取別名。**
+**Subquery 裡引用了外層的欄位，就是 correlated subquery：外層的每一列，都用自己的值算一次 subquery。內外層要各取 alias。**
 
 薪水高於**自己部門**平均的員工：
 
@@ -177,7 +177,7 @@ WHERE e.salary > (
 
 `e2.dept_id = e.dept_id` 用的是外層這個員工的部門，所以 Alice 和 Engineering 的平均比，Ivy 和 Sales 的平均比。
 
-最常見的錯：內外層沒取別名。不會報錯，但結果不對：
+最常見的錯：內外層沒取 alias。不會報錯，但結果不對：
 
 ```sql
 SELECT name, dept_id, salary
@@ -201,13 +201,13 @@ WHERE salary > (
 （5 列）
 <!-- /output -->
 
-子查詢裡的 `dept_id = dept_id` 兩邊都被當成內層的欄位，變成「自己等於自己」，等於沒有條件，比的是全公司平均。Ivy、Jack 不見了，結果和 5.1 一樣。
+Subquery 裡的 `dept_id = dept_id` 兩邊都被當成內層的欄位，變成「自己等於自己」，等於沒有條件，比的是全公司平均。Ivy、Jack 不見了，結果和 5.1 一樣。
 
-## 5.4 CTE：幫子查詢取名字
+## 5.4 CTE：幫 subquery 取名字
 
-**`WITH 名字 AS (子查詢)` 先幫子查詢取名字，後面就能像一張表一樣使用，還能用好幾次。查詢由上往下讀，一段是一個步驟。**
+**`WITH 名字 AS (subquery)` 先幫 subquery 取名字，後面就能像一張表一樣使用，還能用好幾次。查詢由上往下讀，一段是一個步驟。**
 
-人數最多的部門（同樣多的都要列）要用兩次「每個部門的人數」：一次拿來篩選，一次拿來算最大值。用 `FROM` 裡的子查詢，同一段要寫兩次：
+人數最多的部門（同樣多的都要列）要用兩次「每個部門的人數」：一次拿來篩選，一次拿來算最大值。用 `FROM` 裡的 subquery，同一段要寫兩次：
 
 ```sql
 SELECT dept_id, headcount

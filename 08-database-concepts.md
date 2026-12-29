@@ -1,6 +1,6 @@
 # 第 8 章 資料庫觀念
 
-> 主鍵和外鍵讓資料**不重複、不指到不存在的東西**；索引用**多佔空間、寫入變慢**換來**讀取變快**；交易讓多個操作**全部成功或全部不算**。
+> Primary key 和 foreign key 讓資料**不重複、不指到不存在的東西**；index 用**多佔空間、寫入變慢**換來**讀取變快**；transaction 讓多個操作**全部成功或全部不算**。
 
 本章的範例查這兩張表，用到的欄位如下：
 
@@ -44,11 +44,11 @@ SELECT dept_id, dept_name FROM departments;
 （5 列）
 <!-- /output -->
 
-## 8.1 主鍵與外鍵
+## 8.1 Primary key 與 foreign key
 
-**主鍵唯一識別每一列，不能重複、不能是 `NULL`。外鍵指向另一張表的主鍵，保證參照的資料真的存在。**
+**Primary key 唯一識別每一列，不能重複、不能是 `NULL`。Foreign key 指向另一張表的 primary key，保證參照的資料真的存在。**
 
-| | 主鍵（Primary Key） | 外鍵（Foreign Key） |
+| | Primary key | Foreign key |
 |---|---|---|
 | 作用 | 唯一識別每一列 | 保證參照的資料存在 |
 | 規則 | 不能重複、不能是 `NULL` | 值必須存在於被參照的表，或是 `NULL` |
@@ -69,30 +69,30 @@ Error: UNIQUE constraint failed: employees.emp_id
 ```
 <!-- /output -->
 
-外鍵也一樣：把員工的 `dept_id` 設成不存在的 42，會報錯：`insert or update on table "employees" violates foreign key constraint "employees_dept_id_fkey"`。
+Foreign key 也一樣：把員工的 `dept_id` 設成不存在的 42，會報錯：`insert or update on table "employees" violates foreign key constraint "employees_dept_id_fkey"`。
 
-## 8.2 索引
+## 8.2 Index
 
-**索引是另外存一份排好序的欄位值，加上指回原資料的位置（通常是 B-tree），查詢時不用從頭掃到尾。代價是多佔空間，而且每次新增、修改、刪除都要同步更新索引，寫入會變慢。**
+**Index 是另外存一份排好序的欄位值，加上指回原資料的位置（通常是 B-tree），查詢時不用從頭掃到尾。代價是多佔空間，而且每次新增、修改、刪除都要同步更新 index，寫入會變慢。**
 
 ```sql
 CREATE INDEX idx_employees_dept ON employees (dept_id);
 ```
 
-| | 沒有索引 | 有索引 |
+| | 沒有 index | 有 index |
 |---|---|---|
-| `WHERE dept_id = 2` | 每一列都看一次（全表掃描） | 直接找到 `dept_id = 2` 的位置 |
-| 寫入 | 只寫資料 | 資料和索引都要寫，比較慢 |
+| `WHERE dept_id = 2` | 每一列都看一次（full table scan） | 直接找到 `dept_id = 2` 的位置 |
+| 寫入 | 只寫資料 | 資料和 index 都要寫，比較慢 |
 
-所以索引建在常出現在 `WHERE`、`JOIN`、`ORDER BY` 的欄位，不是越多越好。
+所以 index 建在常出現在 `WHERE`、`JOIN`、`ORDER BY` 的欄位，不是越多越好。
 
-最常見的錯：對有索引的欄位套函式。例如把 `hire_date` 取出年份再和 2020 比，`hire_date` 的索引就用不上，因為索引排序的是 `hire_date` 本身，不是函式算出來的值。改成直接比欄位的範圍：`hire_date >= '2020-01-01' AND hire_date < '2021-01-01'`。
+最常見的錯：對有 index 的欄位套 function。例如把 `hire_date` 取出年份再和 2020 比，`hire_date` 的 index 就用不上，因為 index 排序的是 `hire_date` 本身，不是 function 算出來的值。改成直接比欄位的範圍：`hire_date >= '2020-01-01' AND hire_date < '2021-01-01'`。
 
-複合索引 `(dept_id, salary)` 是先依 `dept_id` 排、同部門裡再依 `salary` 排，所以只有 `salary` 的條件用不到它，要從最左邊的欄位開始用。
+Composite index `(dept_id, salary)` 是先依 `dept_id` 排、同部門裡再依 `salary` 排，所以只有 `salary` 的條件用不到它，要從最左邊的欄位開始用。
 
-## 8.3 交易與 ACID
+## 8.3 Transaction 與 ACID
 
-**交易把多個操作綁成一個單位：全部成功就 `COMMIT`，中途出錯就 `ROLLBACK`，所有操作都不算。**
+**Transaction 把多個操作綁成一個單位：全部成功就 `COMMIT`，中途出錯就 `ROLLBACK`，所有操作都不算。**
 
 **為什麼要用**：Bob 的薪水調降 5000、Carol 調升 5000，兩個更新必須一起成功或一起失敗。中途出錯 `ROLLBACK`，兩個人的薪水都回到原狀：
 
@@ -113,14 +113,14 @@ SELECT name, salary FROM employees WHERE emp_id IN (2, 3);
 （2 列）
 <!-- /output -->
 
-交易要保證的四件事，合稱 ACID：
+Transaction 要保證的四件事，合稱 ACID：
 
 | | 意思 | 用這個例子來說 |
 |---|---|---|
-| **A**tomicity 原子性 | 全部成功或全部失敗，不會只做一半 | 扣 Bob、加 Carol 一定一起發生 |
-| **C**onsistency 一致性 | 交易前後都符合所有規則（主鍵、外鍵等約束） | 不會出現違反約束的資料 |
-| **I**solation 隔離性 | 同時進行的交易互不干擾 | 別人不會讀到只改了一半的薪水 |
-| **D**urability 持久性 | `COMMIT` 之後，就算當機也不會遺失 | 調整成功後，重開機也還在 |
+| **A**tomicity | 全部成功或全部失敗，不會只做一半 | 扣 Bob、加 Carol 一定一起發生 |
+| **C**onsistency | Transaction 前後都符合所有規則（primary key、foreign key 等 constraint） | 不會出現違反 constraint 的資料 |
+| **I**solation | 同時進行的 transaction 互不干擾 | 別人不會讀到只改了一半的薪水 |
+| **D**urability | `COMMIT` 之後，就算當機也不會遺失 | 調整成功後，重開機也還在 |
 
 ## 8.4 `DELETE`、`TRUNCATE`、`DROP`
 
@@ -137,15 +137,15 @@ SELECT name, salary FROM employees WHERE emp_id IN (2, 3);
 
 ## 8.5 SQL 和 NoSQL
 
-**資料關聯多、需要交易和一致性，用關聯式資料庫（SQL）；結構常變、資料量大、存取方式單純，可以考慮 NoSQL。**
+**資料關聯多、需要 transaction 和 consistency，用 relational database（SQL）；結構常變、資料量大、存取方式單純，可以考慮 NoSQL。**
 
-| | 關聯式資料庫（SQL） | NoSQL |
+| | Relational database（SQL） | NoSQL |
 |---|---|---|
-| 資料模型 | 表格，表之間用外鍵關聯 | 文件（MongoDB）、鍵值（Redis）等 |
+| Data model | 表格，表之間用 foreign key 關聯 | Document（MongoDB）、key-value（Redis）等 |
 | Schema | 先定義好，寫入時檢查 | 比較彈性 |
 | JOIN | 強項 | 通常弱或沒有，相關的資料會放在一起 |
-| 交易 | 完整的 ACID 是強項 | 依產品而定 |
-| 擴展 | 以單台機器變強（垂直擴展）為主 | 容易分散到多台機器（水平擴展） |
-| 適合 | 訂單、金流、會員 | 快取、日誌、即時事件 |
+| Transaction | 完整的 ACID 是強項 | 依產品而定 |
+| Scaling | 以單台機器變強（vertical scaling）為主 | 容易分散到多台機器（horizontal scaling） |
+| 適合 | 訂單、金流、會員 | Cache、log、即時事件 |
 
-實務上常常一起用：主要資料放關聯式資料庫，快取放 Redis。
+實務上常常一起用：主要資料放 relational database，cache 放 Redis。

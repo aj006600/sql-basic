@@ -1,6 +1,6 @@
-# 第 2 章 聚合與分組
+# 第 2 章 Aggregate function 與 GROUP BY
 
-> `GROUP BY` 把列分組，每組壓成**一列**；`WHERE` 在分組**前**篩列，`HAVING` 在分組**後**篩組。記住**執行順序**，就知道每個子句能用什麼。
+> `GROUP BY` 把列分組，每組壓成**一列**；`WHERE` 在分組**前**篩列，`HAVING` 在分組**後**篩組。記住**執行順序**，就知道每個 clause 能用什麼。
 
 本章的範例都查 `employees` 這張表，用到的欄位如下：
 
@@ -28,9 +28,9 @@ SELECT emp_id, name, email, dept_id, salary FROM employees;
 （13 列）
 <!-- /output -->
 
-## 2.1 `GROUP BY` 之後，`SELECT` 只能放分組欄位和聚合函式
+## 2.1 `GROUP BY` 之後，`SELECT` 只能放分組欄位和 aggregate function
 
-**`GROUP BY` 把分組欄位相同的列放成一組，每組只產生一列。所以 `SELECT` 只能放分組欄位，和 `COUNT`、`SUM`、`AVG`、`MAX`、`MIN` 這些聚合函式。**
+**`GROUP BY` 把分組欄位相同的列放成一組，每組只產生一列。所以 `SELECT` 只能放分組欄位，和 `COUNT`、`SUM`、`AVG`、`MAX`、`MIN` 這些 aggregate function。**
 
 每個部門的人數和最高薪：
 
@@ -58,7 +58,7 @@ GROUP BY dept_id;
 
 ## 2.2 `WHERE` 篩列，`HAVING` 篩組
 
-**`WHERE` 在分組前篩列，決定哪些列參加計算；`HAVING` 在分組後篩組，可以用聚合函式當條件。**
+**`WHERE` 在分組前篩列，決定哪些列參加計算；`HAVING` 在分組後篩組，可以用 aggregate function 當條件。**
 
 找出重複的 email（同一個人被匯入了兩次）：
 
@@ -77,7 +77,7 @@ HAVING COUNT(*) > 1;
 （1 列）
 <!-- /output -->
 
-最常見的錯：把聚合條件寫在 `WHERE`：
+最常見的錯：把 aggregate function 的條件寫在 `WHERE`：
 
 <!-- verify: error -->
 
@@ -100,14 +100,14 @@ Error: misuse of aggregate: COUNT()
 
 **SQL 從 `SELECT` 開始寫，但執行的順序是 FROM → WHERE → GROUP BY → HAVING → SELECT → ORDER BY → LIMIT。每一步只看得到前面步驟的結果。**
 
-| 執行順序 | 子句 | 說明 |
+| 執行順序 | Clause | 說明 |
 |:---:|---|---|
 | 1 | `FROM` / `JOIN` | 決定資料從哪來 |
-| 2 | `WHERE` | 還沒分組、還沒算出別名：不能用聚合函式，也不能用 `SELECT` 的別名 |
+| 2 | `WHERE` | 還沒分組、還沒算出 alias：不能用 aggregate function，也不能用 `SELECT` 的 alias |
 | 3 | `GROUP BY` | 分組 |
-| 4 | `HAVING` | 已經分組，可以用聚合函式 |
-| 5 | `SELECT` | 這時才算出別名 |
-| 6 | `ORDER BY` | 可以用 `SELECT` 的別名 |
+| 4 | `HAVING` | 已經分組，可以用 aggregate function |
+| 5 | `SELECT` | 這時才算出 alias |
+| 6 | `ORDER BY` | 可以用 `SELECT` 的 alias |
 | 7 | `LIMIT` | 排好序才取前 n 列 |
 
 每個部門的薪水總額，由高到低：
@@ -131,6 +131,6 @@ ORDER BY total_salary DESC;
 （5 列）
 <!-- /output -->
 
-`ORDER BY` 在 `SELECT` 之後，所以能用別名 `total_salary`。
+`ORDER BY` 在 `SELECT` 之後，所以能用 alias `total_salary`。
 
-最常見的錯：在 `WHERE` 用 `SELECT` 的別名，例如 `SELECT name, salary * 12 AS annual FROM employees WHERE annual > 1400000`，會報錯：`column "annual" does not exist`。改法是在 `WHERE` 把運算式再寫一次：`WHERE salary * 12 > 1400000`。
+最常見的錯：在 `WHERE` 用 `SELECT` 的 alias，例如 `SELECT name, salary * 12 AS annual FROM employees WHERE annual > 1400000`，會報錯：`column "annual" does not exist`。改法是在 `WHERE` 把 expression 再寫一次：`WHERE salary * 12 > 1400000`。

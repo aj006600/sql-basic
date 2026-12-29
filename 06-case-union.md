@@ -106,7 +106,7 @@ WHERE dept_id = 1;
 
 ## 6.2 條件計數：`SUM(CASE ...)`
 
-**`CASE` 放進聚合函式裡，一次 `GROUP BY` 就能算好幾種條件的數量。`SUM(CASE WHEN 條件 THEN 1 ELSE 0 END)`：成立算 1、不成立算 0，加起來就是個數。**
+**`CASE` 放進 aggregate function 裡，一次 `GROUP BY` 就能算好幾種條件的數量。`SUM(CASE WHEN 條件 THEN 1 ELSE 0 END)`：成立算 1、不成立算 0，加起來就是個數。**
 
 每個部門的人數，和薪水 10 萬以上的人數：
 
