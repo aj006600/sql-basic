@@ -7,6 +7,7 @@
 | 章 | 內容 |
 |---:|---|
 | 1 | [查詢基礎](01-query-basics.md) |
+| 2 | [聚合與分組](02-aggregation.md) |
 
 舊版的完整內容在 [legacy/](legacy/README.md)，新版完成後會移除。
 
@@ -35,3 +36,5 @@ sqlite3 -box -nullvalue NULL data/practice.db   # 進入互動模式，NULL 顯�
 python3 scripts/verify.py            # 檢查新版的章節
 python3 scripts/verify.py --update   # 用實際執行結果改寫輸出
 ```
+
+SQLite 能跑、其他資料庫會報錯的地方，文中引用的是 **PostgreSQL 16.2** 實際執行的錯誤訊息（MySQL 8.4 也確認會報錯），這部分不在 verify.py 的檢查範圍內。
