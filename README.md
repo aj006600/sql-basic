@@ -9,6 +9,7 @@
 | 1 | [查詢基礎](01-query-basics.md) |
 | 2 | [聚合與分組](02-aggregation.md) |
 | 3 | [JOIN](03-join.md) |
+| 4 | [NULL](04-null.md) |
 
 舊版的完整內容在 [legacy/](legacy/README.md)，新版完成後會移除。
 
