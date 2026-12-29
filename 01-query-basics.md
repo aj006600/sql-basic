@@ -204,6 +204,6 @@ LIMIT 3;
 （3 列）
 <!-- /output -->
 
-Carol 和 Bob 同樣是 120000，只因為名字排在後面就被切掉了。面試問「前 3 名」時，先問同分怎麼算；同分都要列出來，要用第 7 章的 `RANK()`。
+Carol 和 Bob 同樣是 120000，只因為名字排在後面就被切掉了。面試問「前 3 名」時，先問同分怎麼算；同分都要列出來，要用 [7.2 的 `RANK()`](07-window-functions.md#72-row_numberrankdense_rank)。
 
 `LIMIT 3 OFFSET 3` 是跳過前 3 列再取 3 列，用來分頁。

@@ -54,7 +54,7 @@ GROUP BY dept_id;
 
 沒有部門的 Mike 自成一組（`dept_id` 是 `NULL`）。
 
-最常見的錯：想順便列出最高薪的是誰，寫成 `SELECT dept_id, name, MAX(salary) FROM employees GROUP BY dept_id`。一組有好幾個人，不知道 `name` 要顯示誰，所以會報錯：`column "employees.name" must appear in the GROUP BY clause or be used in an aggregate function`。要列出每組最高的是誰，用第 7 章的 `RANK()`。
+最常見的錯：想順便列出最高薪的是誰，寫成 `SELECT dept_id, name, MAX(salary) FROM employees GROUP BY dept_id`。一組有好幾個人，不知道 `name` 要顯示誰，所以會報錯：`column "employees.name" must appear in the GROUP BY clause or be used in an aggregate function`。要列出每組最高的是誰，用 [7.3 的 `RANK()`](07-window-functions.md#73-每組前-n-名)。
 
 ## 2.2 `WHERE` 篩列，`HAVING` 篩組
 

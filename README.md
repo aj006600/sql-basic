@@ -12,6 +12,7 @@
 | 4 | [NULL](04-null.md) |
 | 5 | [子查詢與 CTE](05-subquery-cte.md) |
 | 6 | [CASE WHEN 與 UNION](06-case-union.md) |
+| 7 | [視窗函式](07-window-functions.md) |
 
 舊版的完整內容在 [legacy/](legacy/README.md)，新版完成後會移除。
 
