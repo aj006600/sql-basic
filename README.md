@@ -13,6 +13,7 @@
 | 5 | [子查詢與 CTE](05-subquery-cte.md) |
 | 6 | [CASE WHEN 與 UNION](06-case-union.md) |
 | 7 | [視窗函式](07-window-functions.md) |
+| 8 | [資料庫觀念](08-database-concepts.md) |
 
 舊版的完整內容在 [legacy/](legacy/README.md)，新版完成後會移除。
 

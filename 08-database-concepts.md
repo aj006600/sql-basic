@@ -1,0 +1,151 @@
+# 第 8 章 資料庫觀念
+
+> 主鍵和外鍵讓資料**不重複、不指到不存在的東西**；索引用**多佔空間、寫入變慢**換來**讀取變快**；交易讓多個操作**全部成功或全部不算**。
+
+本章的範例查這兩張表，用到的欄位如下：
+
+```sql
+SELECT emp_id, name, dept_id, salary FROM employees;
+```
+
+<!-- output -->
+| emp_id | name | dept_id | salary |
+|---|---|---|---|
+| 1 | Alice Chen | 1 | 150000 |
+| 2 | Bob Lin | 1 | 120000 |
+| 3 | Carol Wu | 1 | 120000 |
+| 4 | David Lee | 1 | 95000 |
+| 5 | Frank Huang | 2 | 110000 |
+| 6 | Grace Liu | 2 | 125000 |
+| 7 | Henry Tsai | 2 | NULL |
+| 8 | Ivy Chang | 3 | 90000 |
+| 9 | Jack Wang | 3 | 90000 |
+| 10 | Kevin Yang | 3 | 70000 |
+| 11 | Lily Hsu | 4 | 75000 |
+| 12 | Mike Kuo | NULL | 60000 |
+| 13 | Kevin Yang | 3 | 70000 |
+
+（13 列）
+<!-- /output -->
+
+```sql
+SELECT dept_id, dept_name FROM departments;
+```
+
+<!-- output -->
+| dept_id | dept_name |
+|---|---|
+| 1 | Engineering |
+| 2 | Data |
+| 3 | Sales |
+| 4 | HR |
+| 5 | Legal |
+
+（5 列）
+<!-- /output -->
+
+## 8.1 主鍵與外鍵
+
+**主鍵唯一識別每一列，不能重複、不能是 `NULL`。外鍵指向另一張表的主鍵，保證參照的資料真的存在。**
+
+| | 主鍵（Primary Key） | 外鍵（Foreign Key） |
+|---|---|---|
+| 作用 | 唯一識別每一列 | 保證參照的資料存在 |
+| 規則 | 不能重複、不能是 `NULL` | 值必須存在於被參照的表，或是 `NULL` |
+| 這份資料 | `employees.emp_id`、`departments.dept_id` | `employees.dept_id` 指向 `departments.dept_id` |
+
+新增一個 `emp_id` 重複的員工，會被拒絕：
+
+<!-- verify: error -->
+
+```sql
+INSERT INTO employees (emp_id, name, email, hire_date)
+VALUES (1, 'Nora Lai', 'nora.lai@corp.com', '2025-01-01');
+```
+
+<!-- output -->
+```text
+Error: UNIQUE constraint failed: employees.emp_id
+```
+<!-- /output -->
+
+外鍵也一樣：把員工的 `dept_id` 設成不存在的 42，會報錯：`insert or update on table "employees" violates foreign key constraint "employees_dept_id_fkey"`。
+
+## 8.2 索引
+
+**索引是另外存一份排好序的欄位值，加上指回原資料的位置（通常是 B-tree），查詢時不用從頭掃到尾。代價是多佔空間，而且每次新增、修改、刪除都要同步更新索引，寫入會變慢。**
+
+```sql
+CREATE INDEX idx_employees_dept ON employees (dept_id);
+```
+
+| | 沒有索引 | 有索引 |
+|---|---|---|
+| `WHERE dept_id = 2` | 每一列都看一次（全表掃描） | 直接找到 `dept_id = 2` 的位置 |
+| 寫入 | 只寫資料 | 資料和索引都要寫，比較慢 |
+
+所以索引建在常出現在 `WHERE`、`JOIN`、`ORDER BY` 的欄位，不是越多越好。
+
+最常見的錯：對有索引的欄位套函式。例如把 `hire_date` 取出年份再和 2020 比，`hire_date` 的索引就用不上，因為索引排序的是 `hire_date` 本身，不是函式算出來的值。改成直接比欄位的範圍：`hire_date >= '2020-01-01' AND hire_date < '2021-01-01'`。
+
+複合索引 `(dept_id, salary)` 是先依 `dept_id` 排、同部門裡再依 `salary` 排，所以只有 `salary` 的條件用不到它，要從最左邊的欄位開始用。
+
+## 8.3 交易與 ACID
+
+**交易把多個操作綁成一個單位：全部成功就 `COMMIT`，中途出錯就 `ROLLBACK`，所有操作都不算。**
+
+**為什麼要用**：Bob 的薪水調降 5000、Carol 調升 5000，兩個更新必須一起成功或一起失敗。中途出錯 `ROLLBACK`，兩個人的薪水都回到原狀：
+
+```sql
+BEGIN;
+UPDATE employees SET salary = salary - 5000 WHERE emp_id = 2;
+UPDATE employees SET salary = salary + 5000 WHERE emp_id = 3;
+ROLLBACK;
+SELECT name, salary FROM employees WHERE emp_id IN (2, 3);
+```
+
+<!-- output -->
+| name | salary |
+|---|---|
+| Bob Lin | 120000 |
+| Carol Wu | 120000 |
+
+（2 列）
+<!-- /output -->
+
+交易要保證的四件事，合稱 ACID：
+
+| | 意思 | 用這個例子來說 |
+|---|---|---|
+| **A**tomicity 原子性 | 全部成功或全部失敗，不會只做一半 | 扣 Bob、加 Carol 一定一起發生 |
+| **C**onsistency 一致性 | 交易前後都符合所有規則（主鍵、外鍵等約束） | 不會出現違反約束的資料 |
+| **I**solation 隔離性 | 同時進行的交易互不干擾 | 別人不會讀到只改了一半的薪水 |
+| **D**urability 持久性 | `COMMIT` 之後，就算當機也不會遺失 | 調整成功後，重開機也還在 |
+
+## 8.4 `DELETE`、`TRUNCATE`、`DROP`
+
+**`DELETE` 刪掉符合條件的列；`TRUNCATE` 一次清空整張表；`DROP` 連表本身一起刪掉。**
+
+| | `DELETE` | `TRUNCATE` | `DROP` |
+|---|---|---|---|
+| 刪什麼 | 符合 `WHERE` 的列 | 全部的列 | 整張表：資料和結構 |
+| 能加 `WHERE` | ✓ | ✗ | ✗ |
+| 刪完表還在 | ✓ | ✓ | ✗ |
+| 速度 | 一列一列刪，慢 | 快 | 快 |
+
+`DELETE` 是 DML（改資料，和 `INSERT`、`UPDATE` 同一類）；`DROP` 是 DDL（改結構，和 `CREATE`、`ALTER` 同一類）。
+
+## 8.5 SQL 和 NoSQL
+
+**資料關聯多、需要交易和一致性，用關聯式資料庫（SQL）；結構常變、資料量大、存取方式單純，可以考慮 NoSQL。**
+
+| | 關聯式資料庫（SQL） | NoSQL |
+|---|---|---|
+| 資料模型 | 表格，表之間用外鍵關聯 | 文件（MongoDB）、鍵值（Redis）等 |
+| Schema | 先定義好，寫入時檢查 | 比較彈性 |
+| JOIN | 強項 | 通常弱或沒有，相關的資料會放在一起 |
+| 交易 | 完整的 ACID 是強項 | 依產品而定 |
+| 擴展 | 以單台機器變強（垂直擴展）為主 | 容易分散到多台機器（水平擴展） |
+| 適合 | 訂單、金流、會員 | 快取、日誌、即時事件 |
+
+實務上常常一起用：主要資料放關聯式資料庫，快取放 Redis。
