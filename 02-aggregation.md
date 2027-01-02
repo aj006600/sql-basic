@@ -1,6 +1,6 @@
 # 第 2 章 Aggregate function 與 GROUP BY
 
-> `GROUP BY` 把列分組，每組壓成**一列**；`WHERE` 在分組**前**篩列，`HAVING` 在分組**後**篩組。記住**執行順序**，就知道每個 clause 能用什麼。
+> Aggregate function 把很多列算成一個值，除了 `COUNT(*)`，都會**跳過 `NULL`**。`GROUP BY` 把列分組，每組壓成**一列**；`WHERE` 在分組**前**篩列，`HAVING` 在分組**後**篩組。記住**執行順序**，就知道每個 clause 能用什麼。
 
 本章的範例都查 `employees` 這張表，用到的欄位如下：
 
@@ -28,7 +28,32 @@ SELECT emp_id, name, email, dept_id, salary FROM employees;
 （13 列）
 <!-- /output -->
 
-## 2.1 `GROUP BY` 之後，`SELECT` 只能放分組欄位和 aggregate function
+## 2.1 `COUNT(*)`、`COUNT(欄位)`、`COUNT(DISTINCT)`
+
+**`COUNT(*)` 算列數；`COUNT(欄位)` 只算那一欄不是 `NULL` 的列；`COUNT(DISTINCT 欄位)` 算有幾個不同的值，一樣不算 `NULL`。`SUM`、`AVG`、`MAX`、`MIN` 也都會跳過 `NULL`。**
+
+全公司的人數、有薪水資料的人數、員工分布在幾個部門：
+
+```sql
+SELECT COUNT(*) AS all_rows,
+       COUNT(salary) AS has_salary,
+       COUNT(DISTINCT dept_id) AS depts
+FROM employees;
+```
+
+<!-- output -->
+| all_rows | has_salary | depts |
+|---|---|---|
+| 13 | 12 | 4 |
+
+（1 列）
+<!-- /output -->
+
+Henry 的薪水是 `NULL`，`COUNT(salary)` 不算他；Mike 沒有部門，`COUNT(DISTINCT dept_id)` 也不算他。`COUNT(1)` 和 `COUNT(*)` 結果一樣，都是算列數。
+
+`AVG` 的分母也不算 `NULL`：Data 的平均薪水是 (110000 + 125000) / 2 = 117500，Henry 不算在內。
+
+## 2.2 `GROUP BY` 之後，`SELECT` 只能放分組欄位和 aggregate function
 
 **`GROUP BY` 把分組欄位相同的列放成一組，每組只產生一列。所以 `SELECT` 只能放分組欄位，和 `COUNT`、`SUM`、`AVG`、`MAX`、`MIN` 這些 aggregate function。**
 
@@ -56,7 +81,7 @@ GROUP BY dept_id;
 
 最常見的錯：想順便列出最高薪的是誰，寫成 `SELECT dept_id, name, MAX(salary) FROM employees GROUP BY dept_id`。一組有好幾個人，不知道 `name` 要顯示誰，所以會報錯：`column "employees.name" must appear in the GROUP BY clause or be used in an aggregate function`。要列出每組最高的是誰，用 [7.3 的 `RANK()`](07-window-functions.md#73-每組前-n-名)。
 
-## 2.2 `WHERE` 篩列，`HAVING` 篩組
+## 2.3 `WHERE` 篩列，`HAVING` 篩組
 
 **`WHERE` 在分組前篩列，決定哪些列參加計算；`HAVING` 在分組後篩組，可以用 aggregate function 當條件。**
 
@@ -96,7 +121,7 @@ Error: misuse of aggregate: COUNT()
 
 `WHERE` 執行時還沒分組，還沒有「每組幾列」可以算。
 
-## 2.3 執行順序
+## 2.4 執行順序
 
 **SQL 從 `SELECT` 開始寫，但執行的順序是 FROM → WHERE → GROUP BY → HAVING → SELECT → ORDER BY → LIMIT。每一步只看得到前面步驟的結果。**
 

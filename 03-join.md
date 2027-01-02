@@ -192,3 +192,31 @@ WHERE e.salary > m.salary;
 <!-- /output -->
 
 `e` 是員工、`m` 是主管，配對條件是「員工的 `manager_id` = 主管的 `emp_id`」。最常見的錯是方向寫反：`ON e.emp_id = m.manager_id` 會讓 `e` 變成主管，查出來的是「薪水比部屬高的主管」。
+
+## 3.5 `LEFT JOIN` 之後算筆數，用 `COUNT(右表的欄位)`
+
+**`LEFT JOIN` 配對不到的列，右表的欄位全是 `NULL`，但這一列還是存在，所以 `COUNT(*)` 會把它算成 1。要算右表有幾筆，用 `COUNT(右表一定有值的欄位)`。**
+
+每個部門的人數，沒有員工的 Legal 也要列出來：
+
+```sql
+SELECT d.dept_name, COUNT(*) AS count_star, COUNT(e.emp_id) AS headcount
+FROM departments d
+LEFT JOIN employees e ON e.dept_id = d.dept_id
+GROUP BY d.dept_id, d.dept_name
+ORDER BY d.dept_id;
+```
+
+<!-- output -->
+| dept_name | count_star | headcount |
+|---|---|---|
+| Engineering | 4 | 4 |
+| Data | 3 | 3 |
+| Sales | 4 | 4 |
+| HR | 1 | 1 |
+| Legal | 1 | 0 |
+
+（5 列）
+<!-- /output -->
+
+最常見的錯就是 `count_star` 這一欄：Legal 沒有員工，`COUNT(*)` 卻算成 1 人。`COUNT(e.emp_id)` 跳過 `NULL`，Legal 才是 0。

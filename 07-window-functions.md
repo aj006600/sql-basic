@@ -153,4 +153,4 @@ Error: misuse of window function RANK()
 ```
 <!-- /output -->
 
-Window function 在 `SELECT` 那一步才算，`WHERE` 執行時還沒有排名（[2.3 的執行順序](02-aggregation.md#23-執行順序)）。
+Window function 在 `SELECT` 那一步才算，`WHERE` 執行時還沒有排名（[2.4 的執行順序](02-aggregation.md#24-執行順序)）。
