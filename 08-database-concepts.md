@@ -84,7 +84,7 @@ CREATE INDEX idx_employees_dept ON employees (dept_id);
 | `WHERE dept_id = 2` | 每一列都看一次（full table scan） | 直接找到 `dept_id = 2` 的位置 |
 | 寫入 | 只寫資料 | 資料和 index 都要寫，比較慢 |
 
-所以 index 建在常出現在 `WHERE`、`JOIN`、`ORDER BY` 的欄位，不是越多越好。
+所以 index 建在常出現在 `WHERE`、`JOIN`、`ORDER BY` 的欄位，不是越多越好。要確認查詢有沒有用到 index，在查詢前面加 `EXPLAIN` 看 execution plan：如果是 full table scan，就是沒用到。
 
 最常見的錯：對有 index 的欄位套 function。例如把 `hire_date` 取出年份再和 2020 比，`hire_date` 的 index 就用不上，因為 index 排序的是 `hire_date` 本身，不是 function 算出來的值。改成直接比欄位的範圍：`hire_date >= '2020-01-01' AND hire_date < '2021-01-01'`。
 
@@ -121,6 +121,19 @@ Transaction 要保證的四件事，合稱 ACID：
 | **C**onsistency | Transaction 前後都符合所有規則（primary key、foreign key 等 constraint） | 不會出現違反 constraint 的資料 |
 | **I**solation | 同時進行的 transaction 互不干擾 | 別人不會讀到只改了一半的薪水 |
 | **D**urability | `COMMIT` 之後，就算當機也不會遺失 | 調整成功後，重開機也還在 |
+
+Isolation 分四個等級。越嚴格，擋得掉的問題越多，但能同時執行的 transaction 越少：
+
+| 等級 | 擋掉 dirty read | 擋掉 non-repeatable read | 擋掉 phantom read |
+|---|:---:|:---:|:---:|
+| Read Uncommitted | ✗ | ✗ | ✗ |
+| Read Committed | ✓ | ✗ | ✗ |
+| Repeatable Read | ✓ | ✓ | ✗ |
+| Serializable | ✓ | ✓ | ✓ |
+
+- **Dirty read**：讀到別人還沒 `COMMIT` 的資料。
+- **Non-repeatable read**：同一個 transaction 裡讀同一列兩次，值不一樣，因為中間被別人改了。
+- **Phantom read**：同樣的條件查兩次，多出或少了列，因為中間被別人新增或刪除了。
 
 ## 8.4 `DELETE`、`TRUNCATE`、`DROP`
 

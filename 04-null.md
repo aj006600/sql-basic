@@ -111,6 +111,8 @@ ORDER BY d.dept_id;
 
 `AVG` 的分母也不算 `NULL`：Data 的平均薪水是 (110000 + 125000) / 2 = 117500，Henry 不算在內。
 
+`COUNT(1)` 和 `COUNT(*)` 結果一樣，都是算列數；只有 `COUNT(欄位)` 會跳過 `NULL`。
+
 要算有幾個不同的值，用 `COUNT(DISTINCT 欄位)`，一樣不算 `NULL`：`COUNT(DISTINCT dept_id)` 是 4，沒有部門的 Mike 不算。
 
 ## 4.3 `NULL` 參與運算，結果還是 `NULL`

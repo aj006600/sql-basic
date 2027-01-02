@@ -93,6 +93,8 @@ Mike 沒有部門，配對不到，`INNER JOIN` 就把他丟掉了；`LEFT JOIN`
 
 `RIGHT JOIN` 就是兩張表換位置的 `LEFT JOIN`，實務上大多統一寫 `LEFT JOIN`。
 
+沒寫 `ON` 條件（`CROSS JOIN`）時，每個員工都會配上每個部門，13 × 5 = 65 列，這叫 Cartesian product。
+
 ## 3.2 找出沒有對應的資料
 
 **找「沒有」的資料：`LEFT JOIN` 之後，篩出右表一定有值的欄位（例如 `emp_id`）是 `NULL` 的列：右表配對不到時，它的欄位全是 `NULL`。**

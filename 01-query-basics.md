@@ -103,7 +103,32 @@ ORDER BY salary;
 
 最常見的錯：欄位是「日期加時間」時，`BETWEEN '2020-01-01' AND '2020-12-31'` 會漏掉 12 月 31 日當天的資料，因為 `'2020-12-31'` 只到那天的 0 點，`'2020-12-31 15:00'` 比它大。改用「大於等於起點、小於隔天」：`created_at >= '2020-01-01' AND created_at < '2021-01-01'`。
 
-## 1.3 `DISTINCT` 看的是整列
+## 1.3 `LIKE`：`%` 和 `_`
+
+**`LIKE` 做模糊比對：`%` 代表任意長度的字元（也可以是 0 個），`_` 代表剛好一個字元。**
+
+名字 K 開頭的員工：
+
+```sql
+SELECT name
+FROM employees
+WHERE name LIKE 'K%';
+```
+
+<!-- output -->
+| name |
+|---|
+| Kevin Yang |
+| Kevin Yang |
+
+（2 列）
+<!-- /output -->
+
+`_` 是剛好一個字元：`LIKE '_o%'` 是第二個字母是 o 的名字，只有 Bob。
+
+最常見的錯是忘了加 `%`：`LIKE 'Kevin'` 等於 `= 'Kevin'`，名字是 `Kevin Yang`，一列都選不到。
+
+## 1.4 `DISTINCT` 看的是整列
 
 **`DISTINCT` 去掉整列都重複的結果，看的是 `SELECT` 裡所有欄位的組合，不是只看第一個欄位。**
 
@@ -150,7 +175,7 @@ WHERE dept_id = 1;
 
 要去重的欄位才放進 `SELECT`。
 
-## 1.4 `ORDER BY`：`DESC` 只管前一個欄位
+## 1.5 `ORDER BY`：`DESC` 只管前一個欄位
 
 **多欄排序是第一欄相同才比第二欄。`DESC` 只作用在它前面那一個欄位，其他欄位還是預設的 `ASC`（由小到大）。**
 
@@ -181,7 +206,7 @@ ORDER BY dept_id, hire_date DESC;
 
 只排一欄時，同值的列誰先誰後沒有保證；要固定順序，就再加一欄，例如 `ORDER BY salary DESC, name`。
 
-## 1.5 `LIMIT` 要配 `ORDER BY`，同分會被切掉
+## 1.6 `LIMIT` 要配 `ORDER BY`，同分會被切掉
 
 **`LIMIT n` 只是取前 n 列。沒有 `ORDER BY`，回傳順序沒有保證，就不是「前 n 名」；有 `ORDER BY`，遇到同分也照樣硬切。**
 
