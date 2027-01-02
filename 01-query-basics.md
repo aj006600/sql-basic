@@ -127,7 +127,7 @@ ORDER BY dept_id;
 （5 列）
 <!-- /output -->
 
-Mike 沒有部門，`NULL` 也會留一列。要算有幾個不同的部門，用 `COUNT(DISTINCT dept_id)`，結果是 4，因為 `COUNT` 不算 `NULL`。
+Mike 沒有部門，`NULL` 也會留一列。
 
 最常見的錯：多選了一欄。每個人名字都不同，整列就不會重複，部門又一個一個列出來：
 

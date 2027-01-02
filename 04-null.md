@@ -5,25 +5,25 @@
 本章的範例查這兩張表，用到的欄位如下：
 
 ```sql
-SELECT emp_id, name, dept_id, manager_id, salary FROM employees;
+SELECT emp_id, name, dept_id, salary FROM employees;
 ```
 
 <!-- output -->
-| emp_id | name | dept_id | manager_id | salary |
-|---|---|---|---|---|
-| 1 | Alice Chen | 1 | NULL | 150000 |
-| 2 | Bob Lin | 1 | 1 | 120000 |
-| 3 | Carol Wu | 1 | 2 | 120000 |
-| 4 | David Lee | 1 | 2 | 95000 |
-| 5 | Frank Huang | 2 | 1 | 110000 |
-| 6 | Grace Liu | 2 | 5 | 125000 |
-| 7 | Henry Tsai | 2 | 5 | NULL |
-| 8 | Ivy Chang | 3 | 1 | 90000 |
-| 9 | Jack Wang | 3 | 8 | 90000 |
-| 10 | Kevin Yang | 3 | 8 | 70000 |
-| 11 | Lily Hsu | 4 | 1 | 75000 |
-| 12 | Mike Kuo | NULL | 2 | 60000 |
-| 13 | Kevin Yang | 3 | 8 | 70000 |
+| emp_id | name | dept_id | salary |
+|---|---|---|---|
+| 1 | Alice Chen | 1 | 150000 |
+| 2 | Bob Lin | 1 | 120000 |
+| 3 | Carol Wu | 1 | 120000 |
+| 4 | David Lee | 1 | 95000 |
+| 5 | Frank Huang | 2 | 110000 |
+| 6 | Grace Liu | 2 | 125000 |
+| 7 | Henry Tsai | 2 | NULL |
+| 8 | Ivy Chang | 3 | 90000 |
+| 9 | Jack Wang | 3 | 90000 |
+| 10 | Kevin Yang | 3 | 70000 |
+| 11 | Lily Hsu | 4 | 75000 |
+| 12 | Mike Kuo | NULL | 60000 |
+| 13 | Kevin Yang | 3 | 70000 |
 
 （13 列）
 <!-- /output -->
@@ -107,9 +107,11 @@ ORDER BY d.dept_id;
 （5 列）
 <!-- /output -->
 
-最常見的錯就是 `count_star` 這一欄：Legal 沒有員工，但 `LEFT JOIN` 會留下一列補 `NULL` 的列，`COUNT(*)` 把它算成 1 人。`LEFT JOIN` 之後要算右表的筆數，用 `COUNT(右表的 primary key)`。
+最常見的錯就是 `count_star` 這一欄：Legal 沒有員工，但 `LEFT JOIN` 會留下一列補 `NULL` 的列，`COUNT(*)` 把它算成 1 人。`LEFT JOIN` 之後要算右表的筆數，用 `COUNT(右表一定有值的欄位)`，例如 `COUNT(e.emp_id)`。
 
 `AVG` 的分母也不算 `NULL`：Data 的平均薪水是 (110000 + 125000) / 2 = 117500，Henry 不算在內。
+
+要算有幾個不同的值，用 `COUNT(DISTINCT 欄位)`，一樣不算 `NULL`：`COUNT(DISTINCT dept_id)` 是 4，沒有部門的 Mike 不算。
 
 ## 4.3 `NULL` 參與運算，結果還是 `NULL`
 
@@ -136,50 +138,3 @@ WHERE dept_id = 2;
 Henry 的薪水是 `NULL`，`salary * 12` 也是 `NULL`；先用 `COALESCE` 補成 0 再算，才有數字。
 
 Aggregate function 沒有任何值可以算時，也會回傳 `NULL`：沒有員工的 Legal，`SUM(salary)` 是 `NULL`，不是 0。報表要顯示 0，就寫 `COALESCE(SUM(salary), 0)`。
-
-## 4.4 `NOT IN` 遇到 `NULL`，一列都選不到
-
-**`NOT IN` 的清單裡只要有一個 `NULL`，就一列都選不到。Subquery 的結果可能有 `NULL` 時，改用 `NOT EXISTS`。**
-
-從沒擔任主管的員工：
-
-```sql
-SELECT name
-FROM employees
-WHERE emp_id NOT IN (SELECT manager_id FROM employees);
-```
-
-<!-- output -->
-| name |
-|---|
-
-（0 列）
-<!-- /output -->
-
-Alice 沒有主管，subquery 的結果裡有她的 `NULL`。`x NOT IN (1, 2, NULL)` 等於 `x <> 1 AND x <> 2 AND x <> NULL`，最後一項永遠是「不知道」，整個條件不可能成立。
-
-改法：`NOT EXISTS` 只看有沒有配對的列，不受 `NULL` 影響：
-
-```sql
-SELECT e.name
-FROM employees e
-WHERE NOT EXISTS (SELECT 1 FROM employees m WHERE m.manager_id = e.emp_id);
-```
-
-<!-- output -->
-| name |
-|---|
-| Carol Wu |
-| David Lee |
-| Grace Liu |
-| Henry Tsai |
-| Jack Wang |
-| Kevin Yang |
-| Lily Hsu |
-| Mike Kuo |
-| Kevin Yang |
-
-（9 列）
-<!-- /output -->
-
-另一種改法是在 subquery 裡排除 `NULL`：`SELECT manager_id FROM employees WHERE manager_id IS NOT NULL`。

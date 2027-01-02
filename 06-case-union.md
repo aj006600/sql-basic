@@ -173,23 +173,4 @@ SELECT e.name FROM employees e JOIN projects p ON p.lead_id = e.emp_id;
 
 Bob、Carol、Grace 兩邊都有，`UNION` 只留一次；改成 `UNION ALL`，他們會各出現兩次，共 8 列。
 
-最常見的錯：該用 `UNION ALL` 的地方用了 `UNION`。例如把 Engineering 和 Sales 的薪水接起來再加總：
-
-```sql
-SELECT SUM(salary) AS total
-FROM (
-    SELECT salary FROM employees WHERE dept_id = 1
-    UNION
-    SELECT salary FROM employees WHERE dept_id = 3
-) t;
-```
-
-<!-- output -->
-| total |
-|---|
-| 525000 |
-
-（1 列）
-<!-- /output -->
-
-正確答案是 805000（485000 + 320000）。Bob 和 Carol 的 120000、Ivy 和 Jack 的 90000、兩個 Kevin 的 70000，金額相同就被 `UNION` 當成重複刪掉了。改成 `UNION ALL` 就對了。
+最常見的錯：該用 `UNION ALL` 的地方用了 `UNION`。`UNION` 會把剛好相同的列當成重複刪掉：兩個人的薪水都是 120000，`UNION` 之後只剩一個 120000，再加總或計數就少算了。

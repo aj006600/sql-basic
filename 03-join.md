@@ -1,8 +1,8 @@
 # 第 3 章 JOIN
 
-> JOIN 用 `ON` 的條件把兩張表的列配對起來。各種 JOIN 只差在**配對不到的列留不留**，留下來的那一邊補 `NULL`；one-to-many 的 JOIN 會**複製列**。
+> JOIN 用 `ON` 的條件把兩張表的列配對起來。各種 JOIN 只差在**配對不到的列留不留**，留下來的那一邊補 `NULL`。
 
-本章的範例查這三張表，用到的欄位如下：
+本章的範例查這兩張表，用到的欄位如下：
 
 ```sql
 SELECT emp_id, name, dept_id, manager_id, salary, hire_date FROM employees;
@@ -44,21 +44,6 @@ SELECT dept_id, dept_name FROM departments;
 （5 列）
 <!-- /output -->
 
-```sql
-SELECT project_name, dept_id, budget FROM projects;
-```
-
-<!-- output -->
-| project_name | dept_id | budget |
-|---|---|---|
-| Search Revamp | 1 | 500000 |
-| Mobile App | 1 | 300000 |
-| Churn Model | 2 | 200000 |
-| RAG Chatbot | 2 | 350000 |
-| Q4 Campaign | 3 | 150000 |
-
-（5 列）
-<!-- /output -->
 
 ## 3.1 INNER JOIN 和 LEFT JOIN
 
@@ -110,7 +95,7 @@ Mike 沒有部門，配對不到，`INNER JOIN` 就把他丟掉了；`LEFT JOIN`
 
 ## 3.2 找出沒有對應的資料
 
-**找「沒有」的資料：`LEFT JOIN` 之後，篩出右表 primary key 是 `NULL` 的列。右表配對不到時，它的欄位全是 `NULL`。**
+**找「沒有」的資料：`LEFT JOIN` 之後，篩出右表一定有值的欄位（例如 `emp_id`）是 `NULL` 的列：右表配對不到時，它的欄位全是 `NULL`。**
 
 沒有任何員工的部門：
 
@@ -128,26 +113,6 @@ WHERE e.emp_id IS NULL;
 
 （1 列）
 <!-- /output -->
-
-最常見的錯：檢查了本來就可能是 `NULL` 的欄位：
-
-```sql
-SELECT d.dept_name
-FROM departments d
-LEFT JOIN employees e ON e.dept_id = d.dept_id
-WHERE e.salary IS NULL;
-```
-
-<!-- output -->
-| dept_name |
-|---|
-| Data |
-| Legal |
-
-（2 列）
-<!-- /output -->
-
-Data 也被選出來了：它有員工，只是 Henry 的薪水本來就是 `NULL`，分不出是「沒配對到」還是「配對到了但值是 `NULL`」。要檢查右表一定有值的欄位，例如 primary key。
 
 ## 3.3 `LEFT JOIN` 時，右表的條件放 `ON`
 
@@ -225,52 +190,3 @@ WHERE e.salary > m.salary;
 <!-- /output -->
 
 `e` 是員工、`m` 是主管，配對條件是「員工的 `manager_id` = 主管的 `emp_id`」。最常見的錯是方向寫反：`ON e.emp_id = m.manager_id` 會讓 `e` 變成主管，查出來的是「薪水比部屬高的主管」。
-
-## 3.5 One-to-many JOIN 會複製列
-
-**One-to-many JOIN 時，one 那邊的每一列會複製成 many 那邊的筆數；同時接兩個 one-to-many，筆數會相乘，之後的 `COUNT`、`SUM` 就算多了。改法是先各自 aggregate，再 JOIN。**
-
-每個部門的人數和專案總預算，直接把員工和專案都接上部門：
-
-```sql
-SELECT d.dept_name, COUNT(*) AS headcount, SUM(p.budget) AS total_budget
-FROM departments d
-JOIN employees e ON e.dept_id = d.dept_id
-JOIN projects p ON p.dept_id = d.dept_id
-GROUP BY d.dept_id, d.dept_name
-ORDER BY d.dept_id;
-```
-
-<!-- output -->
-| dept_name | headcount | total_budget |
-|---|---|---|
-| Engineering | 8 | 3200000 |
-| Data | 6 | 1650000 |
-| Sales | 4 | 600000 |
-
-（3 列）
-<!-- /output -->
-
-Engineering 實際上是 4 個人、2 個專案、總預算 800000，但每個人都配上 2 個專案，變成 4 × 2 = 8 列：人數變成 8，預算被加了 4 次。
-
-改法：在 subquery 裡先把員工、專案各自 aggregate 成「一個部門一列」，再 JOIN：
-
-```sql
-SELECT d.dept_name, e.headcount, p.total_budget
-FROM departments d
-JOIN (SELECT dept_id, COUNT(*) AS headcount
-      FROM employees GROUP BY dept_id) e ON e.dept_id = d.dept_id
-JOIN (SELECT dept_id, SUM(budget) AS total_budget
-      FROM projects GROUP BY dept_id) p ON p.dept_id = d.dept_id
-ORDER BY d.dept_id;
-```
-
-<!-- output -->
-| dept_name | headcount | total_budget |
-|---|---|---|
-| Engineering | 4 | 800000 |
-| Data | 3 | 550000 |
-| Sales | 4 | 150000 |
-
-（3 列）
-<!-- /output -->
