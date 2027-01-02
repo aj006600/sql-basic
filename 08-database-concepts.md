@@ -122,7 +122,10 @@ Transaction 要保證的四件事，合稱 ACID：
 | **I**solation | 同時進行的 transaction 互不干擾 | 別人不會讀到只改了一半的薪水 |
 | **D**urability | `COMMIT` 之後，就算當機也不會遺失 | 調整成功後，重開機也還在 |
 
-**補充**：isolation 分四個等級，偏後端的面試問完 ACID 常會接著問。越嚴格，擋得掉的問題越多，但能同時執行的 transaction 越少：
+<details>
+<summary>補充：isolation 的四個等級</summary>
+
+偏後端的面試問完 ACID 常會接著問。Isolation 分四個等級，越嚴格，擋得掉的問題越多，但能同時執行的 transaction 越少：
 
 | 等級 | 擋掉 dirty read | 擋掉 non-repeatable read | 擋掉 phantom read |
 |---|:---:|:---:|:---:|
@@ -134,6 +137,8 @@ Transaction 要保證的四件事，合稱 ACID：
 - **Dirty read**：讀到別人還沒 `COMMIT` 的資料。
 - **Non-repeatable read**：同一個 transaction 裡讀同一列兩次，值不一樣，因為中間被別人改了。
 - **Phantom read**：同樣的條件查兩次，多出或少了列，因為中間被別人新增或刪除了。
+
+</details>
 
 ## 8.4 `DELETE`、`TRUNCATE`、`DROP`
 
