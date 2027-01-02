@@ -15,6 +15,8 @@
 
 第 1–4 章是寫查詢的基本功，第 5–7 章是 subquery、CASE WHEN 和 window function，第 8 章是常被問的資料庫觀念。依順序讀；每章開頭先列出用到的資料，範例的結果就寫在 SQL 下面，先自己想一下會查出什麼，再看結果。
 
+**時間不夠時**：先讀第 1–4 章和第 8 章，再讀這幾節：[5.4 CTE](05-subquery-cte.md#54-cte幫-subquery-取名字) → [7.2 三種排名](07-window-functions.md#72-row_numberrankdense_rank) → [7.3 每組前 N 名](07-window-functions.md#73-每組前-n-名) → [5.1 先算出一個值再比](05-subquery-cte.md#51-先算出一個值再比) → [5.3 IN 和 EXISTS](05-subquery-cte.md#53-in-和-exists) → [6.3 UNION 和 UNION ALL](06-case-union.md#63-union-和-union-all)。7.3 會用到 5.4 的 CTE，所以 5.4 放在它前面。
+
 ## 練習資料庫
 
 所有範例都查同一個小資料庫，由 [`data/seed.sql`](data/seed.sql) 建立（SQLite）。每章開頭會列出那一章用到的表和欄位。
